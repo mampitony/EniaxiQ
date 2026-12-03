@@ -93,9 +93,14 @@ export default function WhyBft({ afficherTitre = true }) {
               >
                 <DynamicIcon name={avantage.icone} />
               </Box>
-              <Typography variant="h6" component="h3" sx={{ fontWeight: 600, lineHeight: 1.35 }}>
+              <Typography variant="h6" component="h3" sx={{ fontWeight: 700, lineHeight: 1.35 }}>
                 {avantage.titre}
               </Typography>
+              {avantage.description && (
+                <Typography sx={{ mt: 1, color: "rgba(255, 255, 255, 0.82)", whiteSpace: "pre-wrap" }}>
+                  {avantage.description}
+                </Typography>
+              )}
             </Box>
           ))}
         </Box>

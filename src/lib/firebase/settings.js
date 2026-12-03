@@ -185,12 +185,22 @@ function normaliserContenu(donnees, defaut) {
     ...textes,
     liste: liste
       .slice(0, MAX_AVANTAGES)
-      .filter((avantage) => nettoyerTexte(avantage?.titre))
-      .map((avantage, i) => ({
-        id: avantage.id ?? i,
-        titre: nettoyerTexte(avantage.titre),
-        icone: ICONES_AVANTAGES.includes(avantage.icone) ? avantage.icone : "Verified",
-      })),
+      .map((avantage, index) => {
+        const texte = typeof avantage === "string" ? avantage : avantage?.titre;
+        const descriptionExiste = typeof avantage?.description === "string";
+        // Les anciennes étapes regroupaient le titre et la description autour d’un tiret long.
+        const ancienFormat = !descriptionExiste && typeof texte === "string"
+          ? texte.match(/^(.+?) — ([\s\S]+)$/)
+          : null;
+
+        return {
+          id: avantage?.id ?? `ancien-${index}`,
+          titre: nettoyerTexte(ancienFormat?.[1] ?? texte),
+          description: nettoyerTexte(ancienFormat?.[2] ?? avantage?.description),
+          icone: ICONES_AVANTAGES.includes(avantage?.icone) ? avantage.icone : "Verified",
+        };
+      })
+      .filter(({ titre }) => titre),
   };
 }
 

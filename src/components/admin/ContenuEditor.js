@@ -93,7 +93,7 @@ export default function ContenuEditor() {
   function ajouterAvantage() {
     modifier("avantages", "liste", [
       ...avantages.liste,
-      { id: globalThis.crypto.randomUUID(), titre: "", icone: "Verified" },
+      { id: globalThis.crypto.randomUUID(), titre: "", description: "", icone: "Verified" },
     ]);
   }
 
@@ -211,38 +211,43 @@ export default function ContenuEditor() {
                 ))}
 
                 {avantages.liste.map((avantage, index) => (
-                  <Stack
-                    key={avantage.id}
-                    spacing={1.5}
-                    direction={{ xs: "column", md: "row" }}
-                    alignItems={{ md: "center" }}
-                  >
+                  <Stack key={avantage.id} spacing={1.5} component={Paper} variant="outlined" sx={{ p: 2 }}>
+                    <Typography component="h3" fontWeight={600}>Avantage {index + 1}</Typography>
                     <ChampTexte
-                      label={`Avantage ${index + 1}`}
+                      label="Titre"
                       value={avantage.titre}
                       onChange={(valeur) => modifierAvantage(index, "titre", valeur)}
                     />
-                    <TextField
-                      select
-                      label={`Icône de l’avantage ${index + 1}`}
-                      value={avantage.icone}
-                      onChange={(event) => modifierAvantage(index, "icone", event.target.value)}
-                      sx={{ minWidth: 190 }}
-                    >
-                      {ICONES_AVANTAGES.map((icone) => (
-                        <MenuItem key={icone} value={icone}>{LIBELLES_ICONES[icone]}</MenuItem>
-                      ))}
-                    </TextField>
-                    <Button
-                      type="button"
-                      color="error"
-                      aria-label={`Supprimer l’avantage ${index + 1}`}
-                      onClick={() => modifier("avantages", "liste",
-                        avantages.liste.filter((_, i) => i !== index)
-                      )}
-                    >
-                      Supprimer
-                    </Button>
+                    <ChampTexte
+                      label="Description"
+                      value={avantage.description}
+                      onChange={(valeur) => modifierAvantage(index, "description", valeur)}
+                      multiline
+                      required={false}
+                    />
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                      <TextField
+                        select
+                        label={`Icône de l’avantage ${index + 1}`}
+                        value={avantage.icone}
+                        onChange={(event) => modifierAvantage(index, "icone", event.target.value)}
+                        sx={{ minWidth: 190 }}
+                      >
+                        {ICONES_AVANTAGES.map((icone) => (
+                          <MenuItem key={icone} value={icone}>{LIBELLES_ICONES[icone]}</MenuItem>
+                        ))}
+                      </TextField>
+                      <Button
+                        type="button"
+                        color="error"
+                        aria-label={`Supprimer l’avantage ${index + 1}`}
+                        onClick={() => modifier("avantages", "liste",
+                          avantages.liste.filter((_, i) => i !== index)
+                        )}
+                      >
+                        Supprimer
+                      </Button>
+                    </Stack>
                   </Stack>
                 ))}
                 <Button
