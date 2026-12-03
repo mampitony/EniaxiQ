@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import {
   ACCUEIL_DEFAUT,
   AVANTAGES_DEFAUT,
+  MODALITES_DEFAUT,
   construireLiens,
   enregistrerGeneral,
   getGeneral,
@@ -128,4 +129,8 @@ export function useAccueil() {
 
 export function useAvantages() {
   return useDocumentContenu(PARAMETRES_DOCS.AVANTAGES, AVANTAGES_DEFAUT);
+}
+
+export function useModalites() {
+  return useDocumentContenu(PARAMETRES_DOCS.MODALITES, MODALITES_DEFAUT);
 }

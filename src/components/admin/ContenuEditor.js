@@ -9,8 +9,10 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useAccueil, useAvantages } from "@/hooks/useSiteSettings";
+import { useAccueil, useAvantages, useModalites } from "@/hooks/useSiteSettings";
 import {
+  ACCUEIL_DEFAUT,
+  AVANTAGES_DEFAUT,
   enregistrerContenu,
   ICONES_AVANTAGES,
   MAX_AVANTAGES,
@@ -61,21 +63,23 @@ function ChampTexte({ label, value, onChange, multiline = false, required = true
 export default function ContenuEditor() {
   const accueilSite = useAccueil();
   const avantagesSite = useAvantages();
+  const modalitesSite = useModalites();
   const [brouillon, setBrouillon] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState(null);
 
-  const { accueil, avantages } = brouillon ?? {
+  const { accueil, avantages, modalites } = brouillon ?? {
     accueil: accueilSite.donnees,
     avantages: avantagesSite.donnees,
+    modalites: modalitesSite.donnees,
   };
-  const erreurLecture = accueilSite.error || avantagesSite.error;
-  const chargement = accueilSite.loading || avantagesSite.loading;
+  const erreurLecture = accueilSite.error || avantagesSite.error || modalitesSite.error;
+  const chargement = accueilSite.loading || avantagesSite.loading || modalitesSite.loading;
 
   function modifier(section, cle, valeur) {
     setMessage(null);
     setBrouillon((precedent) => {
-      const courant = precedent ?? { accueil, avantages };
+      const courant = precedent ?? { accueil, avantages, modalites };
       return { ...courant, [section]: { ...courant[section], [cle]: valeur } };
     });
   }
@@ -100,6 +104,8 @@ export default function ContenuEditor() {
     const champsRequis = [
       accueil.titre, accueil.boutonDevis, accueil.boutonServices, avantages.titre,
       ...avantages.liste.map(({ titre }) => titre),
+      modalites.titre, modalites.mention,
+      ...modalites.cartes.flatMap(({ titre, description }) => [titre, description]),
     ];
 
     if (champsRequis.some((valeur) => !valeur.trim())) {
@@ -110,7 +116,7 @@ export default function ContenuEditor() {
     setEnCours(true);
     setMessage(null);
     try {
-      await enregistrerContenu(accueil, avantages);
+      await enregistrerContenu(accueil, avantages, modalites);
       setBrouillon(null);
       setMessage({ severity: "success", texte: "Le contenu du site a été enregistré." });
     } catch (erreur) {
@@ -138,6 +144,21 @@ export default function ContenuEditor() {
       {message && <Alert severity={message.severity}>{message.texte}</Alert>}
       {!chargement && !erreurLecture && (
         <Stack component="form" onSubmit={soumettre} spacing={3}>
+          <Button type="button" variant="outlined" disabled={enCours} sx={{ alignSelf: "flex-start" }}
+            onClick={() => {
+              setMessage(null);
+              setBrouillon({
+                accueil: {
+                  ...ACCUEIL_DEFAUT,
+                  boutonDevis: accueil.boutonDevis,
+                  boutonServices: accueil.boutonServices,
+                },
+                avantages: AVANTAGES_DEFAUT,
+                modalites,
+              });
+            }}>
+            Charger les textes EniaxiQ pour l’accueil et l’approche
+          </Button>
           <Stack
             component="fieldset"
             disabled={enCours}
@@ -233,6 +254,26 @@ export default function ContenuEditor() {
                 >
                   Ajouter un avantage
                 </Button>
+              </Stack>
+            </Paper>
+            <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack spacing={2}>
+                <Typography component="h2" variant="h6">Modalités d’accompagnement</Typography>
+                <ChampTexte label="Titre du bloc" value={modalites.titre}
+                  onChange={(texte) => modifier("modalites", "titre", texte)} />
+                {modalites.cartes.map((carte, index) => (
+                  <Stack key={index} spacing={2}>
+                    {Object.entries({ titre: "Titre", description: "Description" }).map(([cle, label]) => (
+                      <ChampTexte key={cle} label={`${label} de la carte ${index + 1}`}
+                        value={carte[cle]} multiline={cle === "description"}
+                        onChange={(texte) => modifier("modalites", "cartes",
+                          modalites.cartes.map((item, i) => i === index ? { ...item, [cle]: texte } : item)
+                        )} />
+                    ))}
+                  </Stack>
+                ))}
+                <ChampTexte label="Mention sous les cartes" value={modalites.mention} multiline
+                  onChange={(texte) => modifier("modalites", "mention", texte)} />
               </Stack>
             </Paper>
             <Stack direction="row" spacing={2}>

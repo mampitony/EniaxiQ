@@ -91,7 +91,7 @@ export default function Navbar() {
         // Astuce anti-découpe : on remonte la barre de 1 px et on compense par un padding.
         // Cela supprime l'interstice (arrondi de pixels) par lequel le contenu défilant
         // pouvait apparaître ou rogner le haut de la barre collée.
-        top: "-1px",
+        top: 0,
         pt: "1px",
         zIndex: (theme) => theme.zIndex.appBar,
         overflow: "visible",

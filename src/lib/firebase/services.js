@@ -64,8 +64,8 @@ export function preparerService(service) {
   if (!String(service.ordre ?? "").trim() || !Number.isSafeInteger(ordre) || ordre < 0) {
     throw new Error("L’ordre doit être un nombre entier positif ou nul.");
   }
-  if (!numero || !titre || !objectif) {
-    throw new Error("Renseigne le numéro, le titre et l’objectif.");
+  if (!numero || !titre) {
+    throw new Error("Renseigne le numéro et le titre.");
   }
 
   return {
@@ -73,6 +73,8 @@ export function preparerService(service) {
     numero,
     titre,
     objectif,
+    sousTitre: (service.sousTitre ?? "").trim(),
+    valeurEntreprise: (service.valeurEntreprise ?? "").trim(),
     icone: service.icone,
     categories: service.categories.map(({ sous_titre, prestations }) => ({
       sous_titre: sous_titre.trim(),

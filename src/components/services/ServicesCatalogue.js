@@ -10,6 +10,7 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Skeleton from "@mui/material/Skeleton";
 import DynamicIcon from "@/components/common/DynamicIcon";
+import ModalitesSection from "@/components/services/ModalitesSection";
 import CtaBanner from "@/components/common/CtaBanner";
 import ServiceDetail from "@/components/services/ServiceDetail";
 import useServices from "@/hooks/useServices";
@@ -150,6 +151,7 @@ export default function ServicesCatalogue() {
       ))}
 
       {/* Appel à l'action vers la page de devis */}
+      <ModalitesSection />
       <CtaBanner
         titre="Une offre vous intéresse ?"
         motCle="Demandez votre devis."

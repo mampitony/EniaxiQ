@@ -81,10 +81,13 @@ function CarteService({ service }) {
         <Typography variant="h6" component="h3" sx={{ mt: 2.5, mb: 1.25, ...clamp(3) }}>
           {service.titre}
         </Typography>
+        {service.sousTitre && <Typography fontWeight={600}>{service.sousTitre}</Typography>}
 
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, ...clamp(4) }}>
-          {service.objectif}
-        </Typography>
+        {service.objectif && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, ...clamp(4) }}>
+            {service.objectif}
+          </Typography>
+        )}
 
         <Stack component="ul" spacing={1} sx={{ listStyle: "none", p: 0, m: 0 }}>
           {apercu.map((ligne, i) => (
@@ -96,6 +99,12 @@ function CarteService({ service }) {
             </Stack>
           ))}
         </Stack>
+        {service.valeurEntreprise && (
+          <Box sx={{ mt: 2, p: 1.5, bgcolor: BFT_COLORS.light, borderLeft: `3px solid ${BFT_COLORS.gold}` }}>
+            <Typography variant="subtitle2" fontWeight={700}>Valeur pour l’entreprise</Typography>
+            <Typography variant="body2">{service.valeurEntreprise}</Typography>
+          </Box>
+        )}
       </CardContent>
 
       <CardActions sx={{ px: 3, pb: 3, pt: 0, justifyContent: "space-between" }}>

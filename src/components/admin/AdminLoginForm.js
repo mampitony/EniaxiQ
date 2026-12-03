@@ -88,7 +88,7 @@ export default function AdminLoginForm() {
             Administration
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Accès réservé à l&apos;équipe BFT.
+            Accès réservé à l&apos;équipe EniaxiQ.
           </Typography>
         </Stack>
 

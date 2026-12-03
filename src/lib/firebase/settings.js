@@ -63,8 +63,8 @@ export function fusionnerGeneral(donnees) {
 /**
  * Calcule les liens cliquables à partir des informations saisies :
  * l'administrateur ne saisit que le numéro et l'email, jamais les liens eux-mêmes.
- *  - telephoneLien : tel:+261321631271
- *  - whatsappLien  : https://wa.me/261321631271 (format international, sans « + » ni « 00 »)
+ *  - telephoneLien : tel:+261321231271
+ *  - whatsappLien  : https://wa.me/261321231271 (format international, sans « + » ni « 00 »)
  *  - emailLien     : mailto:contact@bft-tech.com
  *  - adresseLien   : recherche Google Maps (vide si aucune adresse)
  */
@@ -112,26 +112,36 @@ export async function enregistrerGeneral(valeurs) {
 }
 
 export const ACCUEIL_DEFAUT = {
-  badge: "Services IT · Microsoft 365 · Cybersécurité",
-  titre: "Ensemble, construisons la",
-  motCle: "technologie de demain.",
+  badge: "Support & Infogérance · Cloud & Microsoft 365 · Cybersécurité",
+  titre: "Des solutions IT fiables pour une",
+  motCle: "entreprise plus performante.",
   sousTitre:
-    "BFT accompagne les entreprises en support informatique, administration Microsoft Cloud (365) et cybersécurité : des environnements performants, sécurisés et une équipe réactive à vos côtés.",
+    "EniaxiQ accompagne les entreprises dans la gestion, l'évolution et la sécurisation de leur environnement informatique. De l'assistance aux utilisateurs à l'administration des infrastructures, nous proposons des services adaptés aux besoins opérationnels des organisations.",
   boutonDevis: CTA_DEVIS_LABEL,
   boutonServices: "Découvrir nos services",
   titreEngagements: "Nos engagements",
   valeurs: VALEURS,
-  pointsForts: [AVANTAGES[0].titre, AVANTAGES[3].titre],
+  pointsForts: ["Support & Infogérance", "Cybersécurité"],
 };
 
 export const AVANTAGES_DEFAUT = {
-  surtitre: "Nos avantages",
-  titre: "Pourquoi choisir",
-  motCle: "BFT",
-  finTitre: "?",
+  surtitre: "Notre approche",
+  titre: "Un service adapté à votre",
+  motCle: "organisation",
+  finTitre: "",
   description:
-    "Réactivité, Sécurité, Performance et Accompagnement : des valeurs qui guident chacune de nos interventions.",
+    "Chaque entreprise a des besoins, des contraintes et un environnement informatique qui lui sont propres. EniaxiQ privilégie une approche progressive, avec un périmètre de service défini et un suivi transparent.",
   liste: AVANTAGES,
+};
+
+export const MODALITES_DEFAUT = {
+  titre: "Modalités d’accompagnement flexibles",
+  mention: "Les prestations sont définies selon le contexte technique, le périmètre convenu et les ressources nécessaires à chaque intervention.",
+  cartes: [
+    { titre: "Assistance ponctuelle", description: "Pour un dépannage, une configuration ou un besoin technique précis." },
+    { titre: "Contrat de maintenance", description: "Pour planifier les opérations de maintenance et bénéficier d'un suivi régulier." },
+    { titre: "Infogérance", description: "Pour confier à EniaxiQ un périmètre défini de la gestion informatique de votre entreprise." },
+  ],
 };
 
 export const ICONES_AVANTAGES = ["Verified", "Groups", "Tune", "Shield", "Handshake"];
@@ -160,6 +170,16 @@ function normaliserContenu(donnees, defaut) {
     };
   }
 
+  if (defaut === MODALITES_DEFAUT) {
+    return {
+      ...textes,
+      cartes: defaut.cartes.map((carte, index) => ({
+        titre: nettoyerTexte(donnees?.cartes?.[index]?.titre, carte.titre),
+        description: nettoyerTexte(donnees?.cartes?.[index]?.description, carte.description),
+      })),
+    };
+  }
+
   const liste = Array.isArray(donnees?.liste) ? donnees.liste : defaut.liste;
   return {
     ...textes,
@@ -185,14 +205,16 @@ export function observerContenu(id, defaut, publier, signalerErreur) {
   );
 }
 
-export async function enregistrerContenu(accueil, avantages) {
+export async function enregistrerContenu(accueil, avantages, modalites) {
   const lot = writeBatch(db);
   const documents = [
     [PARAMETRES_DOCS.ACCUEIL, accueil, ACCUEIL_DEFAUT],
     [PARAMETRES_DOCS.AVANTAGES, avantages, AVANTAGES_DEFAUT],
+    [PARAMETRES_DOCS.MODALITES, modalites, MODALITES_DEFAUT],
   ];
 
   for (const [id, donnees, defaut] of documents) {
+    if (donnees === undefined) continue;
     lot.set(
       refContenu(id),
       { ...normaliserContenu(donnees, defaut), updatedAt: serverTimestamp() },

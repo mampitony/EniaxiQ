@@ -64,7 +64,7 @@ function valider(valeurs) {
   if (chiffres(v("telephone")).length < 6) erreurs.telephone = "Numéro de téléphone invalide.";
   // wa.me exige l'indicatif du pays : on impose donc le format international.
   if (!/^(\+|00)/.test(v("whatsapp")) || chiffres(v("whatsapp")).length < 8) {
-    erreurs.whatsapp = "Format international requis, par exemple +261 32 16 312 71.";
+    erreurs.whatsapp = "Format international requis, par exemple +261 32 12 312 71.";
   }
   if (!REGEX_EMAIL.test(v("email"))) erreurs.email = "Adresse email invalide.";
 
@@ -345,7 +345,7 @@ export default function AdminDashboard() {
                 label: "Sigle",
                 required: true,
                 autoComplete: "off",
-                aide: "4 caractères maximum, ex. BFT. Affiché dans la pastille jaune.",
+                aide: "4 caractères maximum, ex. EQ. Affiché dans la pastille jaune.",
               })}
               {champ("sousTitre", {
                 label: "Sous-titre (facultatif)",
@@ -409,7 +409,7 @@ export default function AdminDashboard() {
                 type: "tel",
                 required: true,
                 autoComplete: "off",
-                aide: "Ex. +261 32 16 312 71",
+                aide: "Ex. +261 32 12 312 71",
               })}
               {champ("whatsapp", {
                 label: "WhatsApp",

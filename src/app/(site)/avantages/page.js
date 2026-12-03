@@ -4,7 +4,7 @@ import CtaBanner from "@/components/common/CtaBanner";
 export const metadata = {
   title: "Nos avantages",
   description:
-    "Expertise certifiée Microsoft, équipe réactive, solutions sur mesure et sécurité : découvrez pourquoi les entreprises choisissent BFT.",
+    "Découvrez l’approche EniaxiQ : comprendre, intervenir, sécuriser et suivre.",
 };
 
 export default function AvantagesPage() {

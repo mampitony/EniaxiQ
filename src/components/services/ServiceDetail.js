@@ -126,11 +126,15 @@ export default function ServiceDetail({ service, index = 0 }) {
             >
               {service.titre}
             </Typography>
+            {service.sousTitre && (
+              <Typography color="text.secondary" sx={{ mt: 1 }}>{service.sousTitre}</Typography>
+            )}
 
             <Box
               sx={{ width: 56, height: 4, borderRadius: 2, bgcolor: BFT_COLORS.gold, my: 2.5 }}
             />
 
+            {service.objectif && <>
             <Typography
               variant="overline"
               sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: "0.1em" }}
@@ -138,6 +142,7 @@ export default function ServiceDetail({ service, index = 0 }) {
               Objectif
             </Typography>
             <Typography sx={{ color: "text.secondary", mb: 3.5 }}>{service.objectif}</Typography>
+            </>}
 
             <Button
               variant="contained"
@@ -192,6 +197,12 @@ export default function ServiceDetail({ service, index = 0 }) {
                   <ListePrestations prestations={categorie.prestations ?? []} />
                 </Paper>
               ))}
+              {service.valeurEntreprise && (
+                <Paper elevation={0} sx={{ ...carteSx, borderLeft: `4px solid ${BFT_COLORS.gold}` }}>
+                  <Typography component="h4" variant="h6" gutterBottom>Valeur pour l’entreprise</Typography>
+                  <Typography>{service.valeurEntreprise}</Typography>
+                </Paper>
+              )}
             </Stack>
           </Box>
         </Box>

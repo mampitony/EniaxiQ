@@ -6,6 +6,7 @@ import {
   DialogContentText, DialogTitle, IconButton, MenuItem, Paper, Stack, TextField, Typography,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import { importerServicesDansFirestore } from "@/data/seedServices";
 import DynamicIcon from "@/components/common/DynamicIcon";
 import useServices from "@/hooks/useServices";
 import {
@@ -13,6 +14,12 @@ import {
 } from "@/lib/firebase/services";
 
 const ICONES = {
+  headset: "Support et infogérance",
+  microsoft: "Microsoft 365",
+  server: "Serveurs et réseaux",
+  shield: "Cybersécurité",
+  devices: "Parc et terminaux",
+  backup: "Sauvegarde",
   SupportAgent: "Assistance informatique",
   Cloud: "Cloud",
   Security: "Cybersécurité",
@@ -39,6 +46,8 @@ function FormulaireService({ service, ordre, occupe, onAnnuler, onEnregistrer })
     numero: String(service?.numero ?? String(ordre).padStart(2, "0")),
     titre: service?.titre ?? "",
     objectif: service?.objectif ?? "",
+    sousTitre: service?.sousTitre ?? "",
+    valeurEntreprise: service?.valeurEntreprise ?? "",
     icone: service?.icone || "SupportAgent",
     categories: service ? categoriesPourEdition(service).map(nouvelleCategorie) : [nouvelleCategorie()],
   }));
@@ -91,7 +100,10 @@ function FormulaireService({ service, ordre, occupe, onAnnuler, onEnregistrer })
             />
           </Stack>
           <TextField label="Titre" required value={formulaire.titre} onChange={(e) => modifier("titre", e.target.value)} />
-          <TextField label="Objectif" required multiline minRows={3} value={formulaire.objectif} onChange={(e) => modifier("objectif", e.target.value)} />
+          <TextField label="Sous-titre" value={formulaire.sousTitre} onChange={(e) => modifier("sousTitre", e.target.value)} />
+          <TextField label="Valeur pour l’entreprise" multiline minRows={2}
+            value={formulaire.valeurEntreprise} onChange={(e) => modifier("valeurEntreprise", e.target.value)} />
+          <TextField label="Objectif" multiline minRows={3} value={formulaire.objectif} onChange={(e) => modifier("objectif", e.target.value)} />
           <TextField select label="Icône" value={formulaire.icone} onChange={(e) => modifier("icone", e.target.value)}>
             {!Object.hasOwn(ICONES, formulaire.icone) && (
               <MenuItem value={formulaire.icone}>{formulaire.icone}</MenuItem>
@@ -179,6 +191,7 @@ export default function ServicesManager() {
   const { services, loading, error, recharger } = useServices({ inclureInactifs: true });
   const [edition, setEdition] = useState(null);
   const [suppression, setSuppression] = useState(null);
+  const [importOuvert, setImportOuvert] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -197,9 +210,11 @@ export default function ServicesManager() {
       await action();
       setEdition(null);
       setSuppression(null);
+      setImportOuvert(false);
       setMessage({ severity: "success", texte: confirmation });
       recharger();
     } catch (erreur) {
+      setImportOuvert(false);
       setMessage({
         severity: "error",
         texte: erreur?.code === "permission-denied"
@@ -236,6 +251,11 @@ export default function ServicesManager() {
           Ajouter une proposition
         </Button>
       </Stack>
+      <Button size="small" sx={{ alignSelf: "flex-start" }}
+        disabled={loading || Boolean(error || edition) || occupe}
+        onClick={() => setImportOuvert(true)}>
+        Importer le catalogue officiel EniaxiQ (6 services)
+      </Button>
       {message && <Alert severity={message.severity}>{message.texte}</Alert>}
       {loading && <CircularProgress size={24} aria-label="Chargement des propositions" />}
       {error && <Alert severity="error" action={<Button onClick={recharger}>Réessayer</Button>}>{error}</Alert>}
@@ -267,6 +287,23 @@ export default function ServicesManager() {
           </Stack>
         </Paper>
       ))}
+      <Dialog open={importOuvert} onClose={() => { if (!occupe) setImportOuvert(false); }}
+        aria-labelledby="titre-import-services">
+        <DialogTitle id="titre-import-services">Remplacer le catalogue actuel ?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Les six services officiels remplaceront le catalogue actuel. Les autres services seront supprimés
+            et les modifications apportées aux services réimportés seront écrasées.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus disabled={occupe} onClick={() => setImportOuvert(false)}>Annuler</Button>
+          <Button color="error" disabled={occupe} onClick={() => executer(
+            () => importerServicesDansFirestore({ ecraser: true, remplacer: true }),
+            "Les six services officiels EniaxiQ ont été importés."
+          )}>Remplacer le catalogue</Button>
+        </DialogActions>
+      </Dialog>
       <Dialog open={Boolean(suppression)} onClose={() => { if (!occupe) setSuppression(null); }} aria-labelledby="suppression-service">
         <DialogTitle id="suppression-service">Supprimer cette proposition ?</DialogTitle>
         <DialogContent>
