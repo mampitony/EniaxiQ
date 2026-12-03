@@ -45,30 +45,15 @@ function chargerImage(url) {
   });
 }
 
-function dessiner(image, largeur, hauteur, fondBlanc) {
+function dessiner(image, largeur, hauteur) {
   const canvas = document.createElement("canvas");
   canvas.width = largeur;
   canvas.height = hauteur;
   const contexte = canvas.getContext("2d");
   if (!contexte) throw new Error("Ce navigateur ne permet pas de redimensionner l'image.");
-  if (fondBlanc) {
-    // Le JPEG n'a pas de transparence : on évite un fond noir.
-    contexte.fillStyle = "#ffffff";
-    contexte.fillRect(0, 0, largeur, hauteur);
-  }
   contexte.imageSmoothingQuality = "high";
   contexte.drawImage(image, 0, 0, largeur, hauteur);
   return canvas;
-}
-
-// Formats essayés dans l'ordre jusqu'à passer sous la limite de poids.
-function formatsEssayes(typeSource) {
-  const png = { type: "image/png" };
-  const webp = (qualite) => ({ type: "image/webp", qualite });
-  const jpeg = (qualite) => ({ type: "image/jpeg", qualite, fondBlanc: true });
-  return typeSource === "image/jpeg"
-    ? [jpeg(0.9), jpeg(0.75), png, webp(0.8)]
-    : [png, webp(0.85), webp(0.7), jpeg(0.8)];
 }
 
 const enKo = (dataUrl) => Math.max(1, Math.round(dataUrl.length / 1024));
@@ -83,7 +68,7 @@ async function conserverSvgTelQuel(blob) {
 }
 
 /**
- * Convertit une image (PNG, JPG, WEBP ou SVG) en Data URL :
+ * Convertit une image (PNG, JPG, WEBP ou SVG) en Data URL PNG :
  * redimensionnée à 250 × 250 px maximum (proportions conservées) et sous 300 Ko.
  *
  * @param {File} fichier
@@ -128,14 +113,11 @@ export async function convertirImageEnDataUrl(fichier) {
       const largeur = Math.max(1, Math.round(largeurSource * facteur));
       const hauteur = Math.max(1, Math.round(hauteurSource * facteur));
 
-      for (const format of formatsEssayes(type)) {
-        const canvas = dessiner(image, largeur, hauteur, format.fondBlanc);
-        const dataUrl = canvas.toDataURL(format.type, format.qualite);
-        // Un navigateur qui ne gère pas ce format renvoie du PNG : on passe au suivant.
-        if (!dataUrl.startsWith(`data:${format.type}`)) continue;
-        if (dataUrl.length <= LOGO_TAILLE_MAX_CARACTERES) {
-          return { dataUrl, tailleKo: enKo(dataUrl), largeur, hauteur };
-        }
+      const canvas = dessiner(image, largeur, hauteur);
+      const dataUrl = canvas.toDataURL("image/png");
+      if (dataUrl.startsWith("data:image/png;base64,") &&
+          dataUrl.length <= LOGO_TAILLE_MAX_CARACTERES) {
+        return { dataUrl, tailleKo: enKo(dataUrl), largeur, hauteur };
       }
     }
   } catch (erreur) {

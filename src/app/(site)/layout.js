@@ -1,4 +1,3 @@
-import TopBar from "@/components/layout/TopBar";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 
@@ -7,7 +6,6 @@ import Footer from "@/components/layout/Footer";
 export default function SiteLayout({ children }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <TopBar />
       <Navbar />
       <main style={{ flex: 1 }}>{children}</main>
       <Footer />
