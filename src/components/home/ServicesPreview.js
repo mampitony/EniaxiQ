@@ -12,7 +12,6 @@ import CardActions from "@mui/material/CardActions";
 import Alert from "@mui/material/Alert";
 import Skeleton from "@mui/material/Skeleton";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SectionTitle from "@/components/common/SectionTitle";
 import DynamicIcon from "@/components/common/DynamicIcon";
 import useServices from "@/hooks/useServices";
@@ -26,22 +25,7 @@ const clamp = (lignes) => ({
   overflow: "hidden",
 });
 
-// Aperçu : 3 premières prestations, ou les titres des sous-catégories (proposition 03).
-function apercuDuService(service) {
-  if (service.prestations?.length) return service.prestations.slice(0, 3);
-  // Même tolérance que ServiceDetail : accepte aussi le schéma { categories: [{ sous_titre }] }.
-  const categories = service.sousCategories?.length
-    ? service.sousCategories
-    : service.categories ?? [];
-  return categories.flatMap((categorie) => {
-    const titre = categorie.titre ?? categorie.sous_titre;
-    return titre?.trim() ? [titre] : (categorie.prestations ?? []);
-  }).slice(0, 3);
-}
-
 function CarteService({ service }) {
-  const apercu = apercuDuService(service);
-
   return (
     <Card
       sx={{
@@ -81,24 +65,6 @@ function CarteService({ service }) {
         <Typography variant="h6" component="h3" sx={{ mt: 2.5, mb: 1.25, ...clamp(3) }}>
           {service.titre}
         </Typography>
-        {service.sousTitre && <Typography fontWeight={600}>{service.sousTitre}</Typography>}
-
-        {service.objectif && (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, ...clamp(4) }}>
-            {service.objectif}
-          </Typography>
-        )}
-
-        <Stack component="ul" spacing={1} sx={{ listStyle: "none", p: 0, m: 0 }}>
-          {apercu.map((ligne, i) => (
-            <Stack component="li" key={`${i}-${ligne}`} direction="row" spacing={1} alignItems="flex-start">
-              <CheckCircleIcon sx={{ fontSize: 18, mt: "2px", color: "primary.main" }} />
-              <Typography variant="body2" sx={clamp(2)}>
-                {ligne}
-              </Typography>
-            </Stack>
-          ))}
-        </Stack>
         {service.valeurEntreprise && (
           <Box sx={{ mt: 2, p: 1.5, bgcolor: BFT_COLORS.light, borderLeft: `3px solid ${BFT_COLORS.gold}` }}>
             <Typography variant="subtitle2" fontWeight={700}>Valeur pour l’entreprise</Typography>
@@ -138,9 +104,6 @@ function CarteSquelette() {
         <Skeleton variant="rounded" width={56} height={56} />
         <Skeleton variant="text" sx={{ mt: 2.5, fontSize: "1.5rem" }} />
         <Skeleton variant="text" width="70%" sx={{ fontSize: "1.5rem" }} />
-        <Skeleton variant="text" sx={{ mt: 1 }} />
-        <Skeleton variant="text" />
-        <Skeleton variant="text" width="85%" />
         <Skeleton variant="rounded" height={90} sx={{ mt: 2 }} />
       </CardContent>
     </Card>
