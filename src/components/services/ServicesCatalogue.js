@@ -146,9 +146,20 @@ export default function ServicesCatalogue() {
         </Box>
       )}
 
-      {services.map((service, index) => (
-        <ServiceDetail key={service.id} service={service} index={index} />
-      ))}
+      {services.length > 0 && (
+        <Container maxWidth="xl" sx={{ py: { xs: 4, md: 6 } }}>
+          <Box sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
+            gap: 3,
+            alignItems: "stretch",
+          }}>
+            {services.map((service, index) => (
+              <ServiceDetail key={service.id} service={service} index={index} />
+            ))}
+          </Box>
+        </Container>
+      )}
 
       {/* Appel à l'action vers la page de devis */}
       <ModalitesSection />

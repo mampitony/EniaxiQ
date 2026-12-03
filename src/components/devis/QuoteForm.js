@@ -9,7 +9,7 @@ import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
 import SendIcon from "@mui/icons-material/Send";
 import useServices from "@/hooks/useServices";
-import { creerDemandeDevis } from "@/lib/firebase/devis";
+import { creerDemandeDevis as ajouterDevis } from "@/lib/firebase/devis";
 import { BFT_COLORS } from "@/themes/theme";
 import useSiteSettings from "@/hooks/useSiteSettings";
 
@@ -23,6 +23,29 @@ const VALEURS_INITIALES = {
 };
 
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function envoyerEmailDevis(demande) {
+  // API Web3Forms : https://docs.web3forms.com/getting-started/api-reference
+  const reponse = await fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    keepalive: true,
+    body: JSON.stringify({
+      access_key: "11ade6a3-b371-4add-9f2b-8c4b7b772416",
+      subject: `Nouvelle demande de devis EniaxiQ - ${demande.nom}`,
+      Nom: demande.nom,
+      Entreprise: demande.entreprise,
+      email: demande.email,
+      "Téléphone": demande.telephone,
+      "Service choisi": demande.serviceTitre || "Non précisé",
+      message: demande.message,
+    }),
+  });
+
+  if (!reponse.ok || (await reponse.json()).success !== true) {
+    throw new Error("Envoi Web3Forms refusé.");
+  }
+}
 
 function valider(valeurs) {
   const erreurs = {};
@@ -125,19 +148,18 @@ export default function QuoteForm({
     setStatut("envoi");
     setMessageErreur("");
 
+    const demande = {
+      nom: valeurs.nom.trim().slice(0, 100),
+      entreprise: valeurs.entreprise.trim().slice(0, 150),
+      email: valeurs.email.trim().toLowerCase().slice(0, 150),
+      telephone: valeurs.telephone.trim().slice(0, 30),
+      serviceId: serviceSelectionne?.id ?? "",
+      serviceTitre: serviceSelectionne?.titre?.trim().slice(0, 250) ?? "",
+      message: valeurs.message.trim().slice(0, 2000),
+    };
+
     try {
-      await creerDemandeDevis({
-        nom: valeurs.nom,
-        entreprise: valeurs.entreprise,
-        email: valeurs.email,
-        telephone: valeurs.telephone,
-        serviceId: serviceSelectionne?.id ?? "",
-        serviceTitre: serviceSelectionne?.titre ?? "",
-        message: valeurs.message,
-      });
-      setStatut("succes");
-      reinitialiser();
-      onSuccess?.();
+      await ajouterDevis(demande);
     } catch (err) {
       console.error("[QuoteForm]", err);
       setMessageErreur(
@@ -146,7 +168,15 @@ export default function QuoteForm({
           : "Une erreur est survenue lors de l'envoi. Veuillez réessayer."
       );
       setStatut("erreur");
+      return;
     }
+
+    void envoyerEmailDevis(demande).catch(() => {
+      console.warn("[QuoteForm] Devis enregistré dans Firestore. Notification email indisponible.");
+    });
+    setStatut("succes");
+    reinitialiser();
+    onSuccess?.();
   }
 
   const sxChamp = sombre ? champsSombresSx : undefined;
