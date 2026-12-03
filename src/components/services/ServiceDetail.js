@@ -734,83 +734,91 @@ export default function ServiceDetail({ service, index = 0 }) {
             boxShadow: "0 20px 48px rgba(3, 14, 41, 0.22), 0 0 16px rgba(245, 184, 0, 0.28)",
             transform: mouvementReduit ? "none" : "scale(1.025)",
           }),
-          display: "grid",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 7fr)" },
-          columnGap: { md: 4, lg: 2, xl: 3 },
-          gridTemplateRows: { xs: "auto 1fr", md: "1fr" },
-          alignItems: carteSombre ? "stretch" : "start",
+          display: "flex",
+          flexDirection: { xs: "column", md: "row" },
+          gap: { xs: 3, md: 4, lg: 2, xl: 3 },
+          alignItems: "stretch",
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          {carteSombre ? (
-            <Illustration />
-          ) : (
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-              <Box
-                sx={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 3,
-                  display: "grid",
-                  placeItems: "center",
-                  bgcolor: "rgba(29, 99, 220, 0.1)",
-                  color: "primary.main",
-                }}
-              >
-                <DynamicIcon name={service.icone} />
-              </Box>
-              <Typography
-                variant="overline"
-                sx={{ color: "primary.main", fontWeight: 700, letterSpacing: "0.12em" }}
-              >
-                Proposition {service.numero}
-              </Typography>
-            </Stack>
-
-          )}
-
-          <Typography
-            id={`${service.id}-titre`}
-            variant="h2"
-            component="h2"
-            sx={carteSombre
-              ? { color: "#fff", fontWeight: 800, fontSize: { xs: "1.85rem", md: "2.3rem", lg: "1.4rem", xl: "1.7rem" }, lineHeight: 1.15 }
-              : { fontSize: { xs: "1.6rem", md: "2rem" } }}
-          >
-            {titre?.[1]?.trim() ? (
-              <>
-                {titre[1].trimEnd()}{" "}
-                <Box component="span" sx={{ display: "block", color: "#bae6fd" }}>
-                  {titre[2].trimStart()}
+        <Box sx={{
+          minWidth: 0,
+          flex: { md: aDesDetails ? "5 1 0" : "1 1 0" },
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+        }}>
+          <Box>
+            {carteSombre ? (
+              <Illustration />
+            ) : (
+              <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
+                <Box
+                  sx={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 3,
+                    display: "grid",
+                    placeItems: "center",
+                    bgcolor: "rgba(29, 99, 220, 0.1)",
+                    color: "primary.main",
+                  }}
+                >
+                  <DynamicIcon name={service.icone} />
                 </Box>
-              </>
-            ) : service.titre}
-          </Typography>
-          {service.sousTitre && (
-            <Typography color={carteSombre ? "#cbd5e1" : "text.secondary"} sx={{ mt: 1, ...(carteSombre && { mb: 3 }) }}>{service.sousTitre}</Typography>
-          )}
+                <Typography
+                  variant="overline"
+                  sx={{ color: "primary.main", fontWeight: 700, letterSpacing: "0.12em" }}
+                >
+                  Proposition {service.numero}
+                </Typography>
+              </Stack>
 
-          {carteSombre && service.objectif && (
-            <Typography sx={{ color: "#cbd5e1", mt: 1, mb: 3 }}>
-              {service.objectif}
+            )}
+
+            <Typography
+              id={`${service.id}-titre`}
+              variant="h2"
+              component="h2"
+              sx={carteSombre
+                ? { color: "#fff", fontWeight: 800, fontSize: { xs: "1.85rem", md: "2.3rem", lg: "1.4rem", xl: "1.7rem" }, lineHeight: 1.15 }
+                : { fontSize: { xs: "1.6rem", md: "2rem" } }}
+            >
+              {titre?.[1]?.trim() ? (
+                <>
+                  {titre[1].trimEnd()}{" "}
+                  <Box component="span" sx={{ display: "block", color: "#bae6fd" }}>
+                    {titre[2].trimStart()}
+                  </Box>
+                </>
+              ) : service.titre}
             </Typography>
-          )}
+            {service.sousTitre && (
+              <Typography color={carteSombre ? "#cbd5e1" : "text.secondary"} sx={{ mt: 1, ...(carteSombre && { mb: 3 }) }}>{service.sousTitre}</Typography>
+            )}
 
-          {!carteSombre && (
-            <Box sx={{ width: 56, height: 4, borderRadius: 2, bgcolor: BFT_COLORS.gold, my: 2.5 }} />
-          )}
-
-          {!carteSombre && service.objectif && (
-            <>
-              <Typography
-                variant="overline"
-                sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: "0.1em" }}
-              >
-                Objectif
+            {carteSombre && service.objectif && (
+              <Typography sx={{ color: "#cbd5e1", mt: 1, mb: 3 }}>
+                {service.objectif}
               </Typography>
-              <Typography sx={{ color: "text.secondary", mb: 3.5 }}>{service.objectif}</Typography>
-            </>
-          )}
+            )}
+
+            {!carteSombre && (
+              <Box sx={{ width: 56, height: 4, borderRadius: 2, bgcolor: BFT_COLORS.gold, my: 2.5 }} />
+            )}
+
+            {!carteSombre && service.objectif && (
+              <>
+                <Typography
+                  variant="overline"
+                  sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: "0.1em" }}
+                >
+                  Objectif
+                </Typography>
+                <Typography sx={{ color: "text.secondary", mb: 3.5 }}>{service.objectif}</Typography>
+              </>
+            )}
+
+          </Box>
 
           <Button
             variant="contained"
@@ -821,6 +829,8 @@ export default function ServiceDetail({ service, index = 0 }) {
             href={`${ROUTES.contact}?service=${service.id}`}
             sx={{
               fontWeight: 700,
+              alignSelf: "flex-start",
+              mt: "auto",
               width: { xs: "100%", sm: "auto" },
               ...(carteSombre && { bgcolor: "#f5b800", color: "#030e29", "&:hover": { bgcolor: "#ffca28" } }),
             }}
@@ -852,11 +862,11 @@ export default function ServiceDetail({ service, index = 0 }) {
             })}
             sx={{
               minWidth: 0,
+              flex: { md: "7 1 0" },
               ...(carteSombre && { display: "flex", flexDirection: "column" }),
             }}
           >
             <Box sx={{
-              pt: { xs: 3, md: 0 },
               pb: carteSombre ? 0 : 1,
               overflowWrap: "anywhere",
               ...(carteSombre && { display: "flex", flexDirection: "column", flex: 1 }),

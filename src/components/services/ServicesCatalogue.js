@@ -150,7 +150,7 @@ export default function ServicesCatalogue() {
         <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 }, py: { xs: 4, md: 6 } }}>
           <Box sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "repeat(auto-fit, minmax(460px, 1fr))" },
+            gridTemplateColumns: { xs: "1fr", lg: "repeat(2, 1fr)" },
             gap: 3,
             alignItems: "stretch",
           }}>
