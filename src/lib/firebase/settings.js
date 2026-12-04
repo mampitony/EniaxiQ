@@ -117,6 +117,9 @@ export const ACCUEIL_DEFAUT = {
   motCle: "entreprise plus performante.",
   sousTitre:
     "EniaxiQ accompagne les entreprises dans la gestion, l'évolution et la sécurisation de leur environnement informatique. De l'assistance aux utilisateurs à l'administration des infrastructures, nous proposons des services adaptés aux besoins opérationnels des organisations.",
+  servicesTitre: "Une gestion IT complète pour votre entreprise",
+  servicesSousTitre:
+    "Support informatique, administration Microsoft 365 et sécurisation de votre environnement : des solutions concrètes pour faire avancer votre activité en toute sérénité.",
   boutonDevis: CTA_DEVIS_LABEL,
   boutonServices: "Découvrir nos services",
   titreEngagements: "Nos engagements",

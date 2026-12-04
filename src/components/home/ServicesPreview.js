@@ -14,6 +14,7 @@ import CloudIcon from "@mui/icons-material/Cloud";
 import SecurityIcon from "@mui/icons-material/Security";
 import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import DynamicIcon from "@/components/common/DynamicIcon";
+import { useAccueil } from "@/hooks/useSiteSettings";
 import useServices from "@/hooks/useServices";
 import { ROUTES } from "@/lib/constants";
 
@@ -157,6 +158,7 @@ function ServiceRow({ service, index }) {
 
 export default function ServicesPreview() {
   const { services, loading, error, recharger } = useServices();
+  const { donnees: accueil } = useAccueil();
 
   return (
     <Box component="section" id="services" aria-labelledby="services-titre" sx={{
@@ -191,11 +193,13 @@ export default function ServicesPreview() {
               mt: 1.5, color: "#0f172a", fontWeight: 800, lineHeight: 1.15,
               fontSize: { xs: "1.75rem", md: "2rem", lg: "2.65rem" },
             }}>
-              Trois pôles d'expertise pour votre entreprise
+              {accueil.servicesTitre}
             </Typography>
-            <Typography sx={{ mt: 1.5, color: "#334155", lineHeight: 1.6 }}>
-              Support informatique, administration Microsoft 365 et sécurisation de votre environnement : des solutions concrètes pour faire avancer votre activité en toute sérénité.
-            </Typography>
+            {accueil.servicesSousTitre && (
+              <Typography sx={{ mt: 1.5, color: "#334155", lineHeight: 1.6 }}>
+                {accueil.servicesSousTitre}
+              </Typography>
+            )}
             <Box sx={{ display: { xs: "none", md: "block" } }}>
               <ShieldIllustration />
             </Box>

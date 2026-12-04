@@ -24,6 +24,8 @@ const CHAMPS_ACCUEIL = {
   titre: "Titre",
   motCle: "Fin du titre en doré",
   sousTitre: "Sous-titre",
+  servicesTitre: "Titre de la section Services",
+  servicesSousTitre: "Sous-titre de la section Services",
   boutonDevis: "Libellé du bouton de devis",
   boutonServices: "Libellé du bouton des services",
   titreEngagements: "Titre de la carte des engagements",
@@ -103,6 +105,7 @@ export default function ContenuEditor() {
 
     const champsRequis = [
       accueil.titre, accueil.boutonDevis, accueil.boutonServices, avantages.titre,
+      accueil.servicesTitre,
       ...avantages.liste.map(({ titre }) => titre),
       modalites.titre, modalites.mention,
       ...modalites.cartes.flatMap(({ titre, description }) => [titre, description]),
@@ -152,6 +155,8 @@ export default function ContenuEditor() {
                   ...ACCUEIL_DEFAUT,
                   boutonDevis: accueil.boutonDevis,
                   boutonServices: accueil.boutonServices,
+                  servicesTitre: accueil.servicesTitre,
+                  servicesSousTitre: accueil.servicesSousTitre,
                 },
                 avantages: AVANTAGES_DEFAUT,
                 modalites,
@@ -173,8 +178,8 @@ export default function ContenuEditor() {
                     key={cle}
                     label={label}
                     value={accueil[cle]}
-                    required={["titre", "boutonDevis", "boutonServices"].includes(cle)}
-                    multiline={cle === "sousTitre"}
+                    required={["titre", "servicesTitre", "boutonDevis", "boutonServices"].includes(cle)}
+                    multiline={cle === "sousTitre" || cle === "servicesSousTitre"}
                     onChange={(valeur) => modifier("accueil", cle, valeur)}
                   />
                 ))}
