@@ -32,13 +32,16 @@ export default function ServicesCatalogue() {
       <Box
         component="section"
         aria-labelledby="catalogue-titre"
-        sx={{ color: "#0f172a", textAlign: "center", pt: { xs: 4, md: 6 }, pb: { xs: 1, md: 2 } }}
+        sx={{ color: "#0f172a", textAlign: "center", pt: { xs: 4, md: 5 }, pb: { xs: 3, md: 4 } }}
       >
         <Container maxWidth="lg">
           <Typography
+            id="catalogue-titre"
+            component="h1"
             variant="overline"
             sx={{
-              color: "#1d63dc", fontWeight: 700, letterSpacing: "0.12em",
+              color: "#1d63dc", fontWeight: 800, letterSpacing: "0.12em",
+              fontSize: { xs: "2rem", md: "2.8rem" }, mb: 2, lineHeight: 1.2,
               display: "inline-flex", alignItems: "center", gap: 2,
               "&::before, &::after": {
                 content: '""', display: "block", width: { xs: 26, md: 64 },
@@ -46,15 +49,7 @@ export default function ServicesCatalogue() {
               },
             }}
           >
-            Catalogue
-          </Typography>
-          <Typography
-            id="catalogue-titre"
-            variant="h1"
-            component="h1"
-            sx={{ fontSize: { xs: "2.3rem", md: "3.2rem" }, mt: 0.5, mb: 2, fontWeight: 800 }}
-          >
-            Nos services
+            NOS SERVICES
           </Typography>
           <Typography
             sx={{
@@ -69,7 +64,7 @@ export default function ServicesCatalogue() {
           </Typography>
 
           {services.length > 0 && (
-            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ mt: 3, justifyContent: "center" }}>
+            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ mt: 2.5, justifyContent: "center" }}>
               {services.map((s) => (
                 <Chip
                   key={s.id}
@@ -95,7 +90,7 @@ export default function ServicesCatalogue() {
 
       {/* Liste des propositions */}
       {loading && (
-        <Box sx={{ py: { xs: 7, md: 10 } }}>
+        <Box sx={{ py: { xs: 4, md: 5 } }}>
           <Container maxWidth="lg">
             <Box
               sx={{
@@ -119,7 +114,7 @@ export default function ServicesCatalogue() {
       )}
 
       {error && (
-        <Box sx={{ py: 8 }}>
+        <Box sx={{ py: { xs: 4, md: 5 } }}>
           <Container maxWidth="lg">
             <Alert
               severity="warning"
@@ -136,7 +131,7 @@ export default function ServicesCatalogue() {
       )}
 
       {!loading && !error && services.length === 0 && (
-        <Box sx={{ py: 10 }}>
+        <Box sx={{ py: { xs: 4, md: 5 } }}>
           <Container maxWidth="lg">
             <Typography align="center" color="text.secondary">
               Le catalogue sera bientôt disponible.
@@ -147,7 +142,7 @@ export default function ServicesCatalogue() {
 
       {services.length > 0 && (
         <Box>
-          <Container maxWidth={false} sx={{ px: { xs: 1.5, sm: 2, md: 3 }, py: { xs: 4, md: 6 } }}>
+          <Container maxWidth={false} sx={{ px: { xs: 1.5, sm: 2, md: 3 }, py: { xs: 4, md: 5 } }}>
             <Box sx={{
               display: "flex",
               flexDirection: "column",

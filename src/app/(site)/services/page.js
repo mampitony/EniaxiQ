@@ -15,6 +15,8 @@ export default function ServicesPage() {
       isolation: "isolate",
       background: "linear-gradient(180deg, #e8f1fc 0%, #f4f8fe 45%, #e6effb 100%)",
       "& > section": { backgroundColor: "transparent" },
+      "& > section[aria-labelledby='modalites-titre']": { py: 0 },
+      "& > section[aria-labelledby='cta-titre']": { py: { xs: 4, md: 5 } },
     }}>
       <Box component="svg" viewBox="0 0 1440 450" preserveAspectRatio="none"
         aria-hidden="true" focusable="false"

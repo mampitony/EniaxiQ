@@ -3,7 +3,7 @@
 import { Box, Container, Paper, Typography } from "@mui/material";
 import SectionTitle from "@/components/common/SectionTitle";
 import { useModalites } from "@/hooks/useSiteSettings";
-import { BFT_COLORS, softShadow } from "@/themes/theme";
+import { BFT_COLORS } from "@/themes/theme";
 
 export default function ModalitesSection() {
   const { donnees } = useModalites();
@@ -17,9 +17,27 @@ export default function ModalitesSection() {
           display: "grid",
           gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" },
           gap: 3,
+          alignItems: "stretch",
         }}>
           {donnees.cartes.map(({ titre, description }, index) => (
-            <Paper key={index} elevation={0} sx={{ p: 3, borderRadius: 4, boxShadow: softShadow }}>
+            <Paper
+              key={index}
+              elevation={0}
+              sx={{
+                p: 3,
+                minWidth: 0,
+                overflowWrap: "anywhere",
+                bgcolor: "#ffffff",
+                borderLeft: "4px solid #1d63dc",
+                borderRight: "4px solid #f5b800",
+                borderRadius: 3,
+                boxShadow: "0 10px 28px rgba(15, 23, 42, 0.06)",
+                "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
+                  transition: "transform 0.25s ease",
+                  "&:hover": { transform: "translateY(-4px)" },
+                },
+              }}
+            >
               <Typography component="h3" variant="h6" gutterBottom>{titre}</Typography>
               <Typography color="text.secondary">{description}</Typography>
             </Paper>
