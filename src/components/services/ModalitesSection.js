@@ -5,13 +5,13 @@ import SectionTitle from "@/components/common/SectionTitle";
 import { useModalites } from "@/hooks/useSiteSettings";
 import { BFT_COLORS } from "@/themes/theme";
 
-export default function ModalitesSection() {
+export default function ModalitesSection({ integree = false }) {
   const { donnees } = useModalites();
 
   return (
     <Box component="section" aria-labelledby="modalites-titre"
-      sx={{ bgcolor: BFT_COLORS.light, py: { xs: 6, md: 9 } }}>
-      <Container maxWidth="lg">
+      sx={integree ? undefined : { bgcolor: BFT_COLORS.light, py: { xs: 6, md: 9 } }}>
+      <Container maxWidth={integree ? false : "lg"} disableGutters={integree}>
         <SectionTitle id="modalites-titre" titre={donnees.titre} />
         <Box sx={{
           display: "grid",
@@ -27,11 +27,17 @@ export default function ModalitesSection() {
                 p: 3,
                 minWidth: 0,
                 overflowWrap: "anywhere",
+                ...(integree ? {
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 1,
+                } : {
                 bgcolor: "#ffffff",
                 borderLeft: "4px solid #1d63dc",
                 borderRight: "4px solid #f5b800",
                 borderRadius: 3,
                 boxShadow: "0 10px 28px rgba(15, 23, 42, 0.06)",
+                }),
                 "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
                   transition: "transform 0.25s ease",
                   "&:hover": { transform: "translateY(-4px)" },

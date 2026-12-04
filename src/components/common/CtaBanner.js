@@ -2,23 +2,22 @@
 
 import Link from "next/link";
 import Box from "@mui/material/Box";
-import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import { BFT_COLORS } from "@/themes/theme";
 import useSiteSettings from "@/hooks/useSiteSettings";
 import { CTA_DEVIS_LABEL, ROUTES } from "@/lib/constants";
 
 /**
  * Bannière d'appel à l'action renvoyant vers la page /contact.
  *  - titre       : début du titre (blanc)
- *  - motCle      : fin du titre, affichée en or
+ *  - motCle      : fin du titre
  *  - description : phrase d'accroche
  */
 export default function CtaBanner({
+  integre = false,
   titre = "Un projet, une question ?",
   motCle = "Parlons-en.",
   description = "Décrivez-nous votre besoin : nous revenons vers vous rapidement avec une proposition adaptée à votre entreprise.",
@@ -29,72 +28,58 @@ export default function CtaBanner({
     <Box
       component="section"
       aria-labelledby="cta-titre"
-      sx={{ bgcolor: BFT_COLORS.light, py: { xs: 6, md: 9 } }}
+      sx={{
+        width: "100%",
+        boxSizing: "border-box",
+        borderRadius: 0,
+        py: integre ? 0 : { xs: 7, md: 9 },
+        px: integre ? 0 : 2,
+        textAlign: "center",
+        color: integre ? "#0f172a" : "#ffffff",
+        background: integre ? "#ffffff" : "linear-gradient(110deg, #06214d 0%, #0b4a8f 50%, #1273a8 100%)",
+      }}
     >
-      <Container maxWidth="lg">
-        <Box
-          sx={{
-            color: "#fff",
-            borderRadius: 5,
-            p: { xs: 4, md: 6 },
-            display: "flex",
-            flexDirection: { xs: "column", md: "row" },
-            alignItems: { xs: "flex-start", md: "center" },
-            justifyContent: "space-between",
-            gap: { xs: 3.5, md: 5 },
-            boxShadow: "0 12px 40px rgba(3, 14, 41, 0.18)",
-            background: `
-              radial-gradient(circle at 95% 0%, rgba(245, 184, 0, 0.22), transparent 45%),
-              linear-gradient(135deg, ${BFT_COLORS.blue} 0%, #1650b3 55%, ${BFT_COLORS.navy} 130%)
-            `,
-          }}
-        >
-          <Box sx={{ maxWidth: 620 }}>
-            <Typography
-              id="cta-titre"
-              variant="h3"
-              component="h2"
-              sx={{ fontSize: { xs: "1.6rem", md: "2.1rem" }, mb: 1.5 }}
-            >
-              {titre} <Box component="span" sx={{ color: BFT_COLORS.gold }}>{motCle}</Box>
-            </Typography>
-            <Typography sx={{ color: "rgba(255, 255, 255, 0.85)" }}>{description}</Typography>
-          </Box>
+      <Typography sx={{ color: integre ? "#1d63dc" : "rgba(255, 255, 255, 0.85)", fontSize: "0.95rem", mb: 1.5 }}>
+        Contact
+      </Typography>
+      <Typography id="cta-titre" variant="h3" component="h2" sx={{
+        fontSize: { xs: "1.75rem", md: "2.4rem" }, fontWeight: 700,
+        maxWidth: 720, mx: "auto", mb: 2,
+      }}>
+        {titre} {motCle}
+      </Typography>
+      <Typography sx={{ color: integre ? "#475569" : "rgba(255, 255, 255, 0.88)", maxWidth: 650, mx: "auto", mb: 4 }}>
+        {description}
+      </Typography>
 
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={2}
-            sx={{ width: { xs: "100%", md: "auto" }, flexShrink: 0 }}
-          >
-            <Button
-              component={Link}
-              href={ROUTES.contact}
-              variant="contained"
-              color="secondary"
-              size="large"
-              endIcon={<ArrowForwardIcon />}
-              sx={{ fontWeight: 700 }}
-            >
-              {CTA_DEVIS_LABEL}
-            </Button>
-            <Button
-              href={liens.whatsappLien}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="outlined"
-              size="large"
-              startIcon={<WhatsAppIcon />}
-              sx={{
-                color: "#fff",
-                borderColor: "rgba(255, 255, 255, 0.5)",
-                "&:hover": { borderColor: "#fff", bgcolor: "rgba(255, 255, 255, 0.1)" },
-              }}
-            >
-              WhatsApp
-            </Button>
-          </Stack>
-        </Box>
-      </Container>
+      <Stack direction="row" useFlexGap sx={{ justifyContent: "center", flexWrap: "wrap", gap: 2 }}>
+      <Button
+        component={Link}
+        href={ROUTES.contact}
+        variant="contained"
+        color="secondary"
+        size="large"
+        endIcon={<ArrowForwardIcon />}
+        sx={{ fontWeight: 700, bgcolor: "#f5b800", color: "#030e29", "&:hover": { bgcolor: "#ffca28" } }}
+      >
+        {CTA_DEVIS_LABEL}
+      </Button>
+      <Button
+        href={liens.whatsappLien}
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="outlined"
+        size="large"
+        startIcon={<WhatsAppIcon />}
+        sx={{
+          color: integre ? "#0f172a" : "#fff",
+          borderColor: integre ? "#0f172a" : "rgba(255, 255, 255, 0.75)",
+          "&:hover": { borderColor: integre ? "#0f172a" : "#fff", bgcolor: integre ? "#f8fafc" : "rgba(255, 255, 255, 0.1)" },
+        }}
+      >
+        WhatsApp
+      </Button>
+      </Stack>
     </Box>
   );
 }

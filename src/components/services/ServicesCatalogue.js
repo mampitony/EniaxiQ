@@ -10,8 +10,6 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Skeleton from "@mui/material/Skeleton";
 import DynamicIcon from "@/components/common/DynamicIcon";
-import ModalitesSection from "@/components/services/ModalitesSection";
-import CtaBanner from "@/components/common/CtaBanner";
 import ServiceDetail from "@/components/services/ServiceDetail";
 import useServices from "@/hooks/useServices";
 
@@ -142,7 +140,7 @@ export default function ServicesCatalogue() {
 
       {services.length > 0 && (
         <Box>
-          <Container maxWidth={false} sx={{ px: { xs: 1.5, sm: 2, md: 3 }, py: { xs: 4, md: 5 } }}>
+          <Container maxWidth={false} sx={{ px: { xs: 1.5, md: "18px" }, py: { xs: 4, md: 5 } }}>
             <Box sx={{
               display: "flex",
               flexDirection: "column",
@@ -157,13 +155,6 @@ export default function ServicesCatalogue() {
         </Box>
       )}
 
-      {/* Appel à l'action vers la page de devis */}
-      <ModalitesSection />
-      <CtaBanner
-        titre="Une offre vous intéresse ?"
-        motCle="Demandez votre devis."
-        description="Choisissez l'offre qui vous convient et décrivez votre besoin : nous revenons vers vous rapidement avec une proposition adaptée."
-      />
     </>
   );
 }

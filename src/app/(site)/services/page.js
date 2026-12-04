@@ -1,3 +1,7 @@
+import Container from "@mui/material/Container";
+import Divider from "@mui/material/Divider";
+import ModalitesSection from "@/components/services/ModalitesSection";
+import CtaBanner from "@/components/common/CtaBanner";
 import Box from "@mui/material/Box";
 import ServicesCatalogue from "@/components/services/ServicesCatalogue";
 
@@ -15,8 +19,6 @@ export default function ServicesPage() {
       isolation: "isolate",
       background: "linear-gradient(180deg, #e8f1fc 0%, #f4f8fe 45%, #e6effb 100%)",
       "& > section": { backgroundColor: "transparent" },
-      "& > section[aria-labelledby='modalites-titre']": { py: 0 },
-      "& > section[aria-labelledby='cta-titre']": { py: { xs: 4, md: 5 } },
     }}>
       <Box component="svg" viewBox="0 0 1440 450" preserveAspectRatio="none"
         aria-hidden="true" focusable="false"
@@ -31,6 +33,21 @@ export default function ServicesPage() {
         <path fill="rgba(186, 230, 253, 0.35)" d="M0 285C267 320 469 224 720 235S1218 164 1440 93V300H0Z" />
       </Box>
       <ServicesCatalogue />
+      <Container maxWidth={false} sx={{ px: { xs: 1.5, md: "18px" } }}>
+        <Box sx={{
+          bgcolor: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 0,
+          boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
+          py: { xs: 4, md: 6 }, px: { xs: 2, md: 5 },
+        }}>
+          <ModalitesSection integree />
+          <Divider sx={{ my: { xs: 4, md: 5 } }} />
+          <CtaBanner integre
+            titre="Une offre vous intéresse ?"
+            motCle="Demandez votre devis."
+            description="Choisissez l'offre qui vous convient et décrivez votre besoin : nous revenons vers vous rapidement avec une proposition adaptée."
+          />
+        </Box>
+      </Container>
     </Box>
   );
 }
