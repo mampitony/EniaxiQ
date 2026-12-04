@@ -588,7 +588,8 @@ function ListePrestations({ groupes }) {
   ));
 }
 
-export default function ServiceDetail({ service }) {
+export default function ServiceDetail({ service, index = 0 }) {
+  const inverser = index % 2 === 1;
   const [detailsOuverts, setDetailsOuverts] = useState(false);
   const mouvementReduit = useMediaQuery("(prefers-reduced-motion: reduce)");
   const detailsId = useId();
@@ -609,14 +610,20 @@ export default function ServiceDetail({ service }) {
     <>
       <Paper component="section" id={service.id} aria-labelledby={`${service.id}-titre`} elevation={0}
         sx={{
-          height: "100%", minWidth: 0, overflow: "hidden", position: "relative", isolation: "isolate",
+          width: { xs: "100%", md: "72%" },
+          alignSelf: { xs: "stretch", md: inverser ? "flex-end" : "flex-start" },
+          minWidth: 0, overflow: "hidden", position: "relative", isolation: "isolate",
           "&::after": {
-            content: '""', position: "absolute", bottom: 0, left: 0, zIndex: -1,
+            content: '""', position: "absolute", bottom: 0, zIndex: -1,
+            left: { xs: 0, sm: inverser ? "auto" : 0 },
+            right: { xs: "auto", sm: inverser ? 0 : "auto" },
+            transform: { xs: "none", sm: inverser ? "scaleX(-1)" : "none" },
             width: 122, height: 46,
             background: "linear-gradient(105deg, #0d3b8e, #38bdf8)",
             clipPath: "path('M 0 0 C 36 19 69 45 122 46 H 0 Z')",
           },
-          display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 38%) minmax(0, 62%)" },
+          display: "flex",
+          flexDirection: { xs: "column", sm: inverser ? "row-reverse" : "row" },
           bgcolor: "#ffffff", color: "#0f172a", borderRadius: 4,
           boxShadow: "0 12px 35px rgba(15, 23, 42, 0.08)",
           "@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)": {
@@ -632,11 +639,13 @@ export default function ServiceDetail({ service }) {
           },
         }}>
         <Box sx={{
-          display: "grid", placeItems: "center", p: { xs: 1.5, sm: 0.75 },
-          background: [
-            "linear-gradient(90deg, transparent 62%, #ffffff 100%)",
-            "radial-gradient(ellipse at 42% 49%, #2a8de4 0%, #0d4fa6 34%, #041631 78%)",
-          ].join(", "),
+          display: "grid", placeItems: "center", width: { xs: "100%", sm: "38%" }, flexShrink: 0, boxSizing: "border-box", p: { xs: 1.5, sm: 0.75 },
+          background: {
+            xs: "linear-gradient(90deg, transparent 62%, #ffffff 100%), " + "radial-gradient(ellipse at 42% 49%, #2a8de4 0%, #0d4fa6 34%, #041631 78%)",
+            sm: inverser
+              ? "linear-gradient(270deg, transparent 62%, #ffffff 100%), radial-gradient(ellipse at 58% 49%, #2a8de4 0%, #0d4fa6 34%, #041631 78%)"
+              : "linear-gradient(90deg, transparent 62%, #ffffff 100%), " + "radial-gradient(ellipse at 42% 49%, #2a8de4 0%, #0d4fa6 34%, #041631 78%)",
+          },
           minHeight: { xs: 220, sm: 0 }, minWidth: 0,
           "& .service-illustration > svg": { filter: "drop-shadow(0 8px 12px rgba(2, 8, 23, 0.48)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.48))" },
         }}>
@@ -645,7 +654,7 @@ export default function ServiceDetail({ service }) {
           </Box>
         </Box>
 
-        <Stack spacing={1.5} sx={{ p: { xs: 2.5, md: 3 }, minWidth: 0, overflowWrap: "anywhere", bgcolor: "#ffffff" }}>
+        <Stack spacing={1.5} sx={{ p: { xs: 2.5, md: 3 }, flex: 1, minWidth: 0, overflowWrap: "anywhere", bgcolor: "#ffffff" }}>
           <Typography component="span" variant="caption" sx={{
             alignSelf: "flex-start", maxWidth: "100%", px: 2, py: 0.6, fontSize: "0.85rem",
             bgcolor: "#e0f2fe", color: "#0369a1", borderRadius: "999px", fontWeight: 700,
@@ -685,13 +694,23 @@ export default function ServiceDetail({ service }) {
         open={detailsOuverts}
         onClose={() => setDetailsOuverts(false)}
         aria-labelledby={detailsId}
-        fullWidth
-        maxWidth="lg"
+        maxWidth={false}
         scroll="paper"
         transitionDuration={mouvementReduit ? 0 : undefined}
         slotProps={{
           backdrop: { sx: { backdropFilter: "blur(6px)", bgcolor: "rgba(15, 23, 42, 0.46)" } },
-          paper: { sx: { borderRadius: 4, m: { xs: 1.5, sm: 3 }, position: "relative", boxShadow: "0 28px 85px rgba(2, 8, 23, 0.38)" } },
+          paper: {
+            sx: {
+              width: { xs: "calc(100% - 24px)", sm: "94vw" },
+              maxWidth: "none",
+              minHeight: { md: "min(70vw, 84dvh)" },
+              maxHeight: { xs: "calc(100dvh - 24px)", sm: "88dvh" },
+              m: { xs: 1.5, sm: 0 },
+              borderRadius: 4,
+              position: "relative",
+              boxShadow: "0 28px 85px rgba(2, 8, 23, 0.38)",
+            },
+          },
         }}
       >
         <IconButton
@@ -706,12 +725,12 @@ export default function ServiceDetail({ service }) {
           <CloseIcon />
         </IconButton>
 
-        <DialogContent sx={{ p: 0, bgcolor: "#fff", overflowWrap: "anywhere" }}>
+        <DialogContent sx={{ p: 0, bgcolor: "#fff", overflowWrap: "anywhere", display: "flex", flexDirection: "column" }}>
           <Box sx={{
             display: "grid",
             gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "minmax(0, 1fr) 144px" },
             alignItems: "center", gap: { xs: 1, sm: 3 },
-            minHeight: { xs: 124, sm: 156 },
+            minHeight: { xs: 124, sm: 156, md: "clamp(156px, 27dvh, 220px)" }, flexShrink: 0,
             pl: { xs: 2.5, sm: 4 }, pr: { xs: 5.5, sm: 7 }, py: { xs: 2.5, sm: 3.5 },
             background: "linear-gradient(110deg, #edf7ff, #d5eafb)",
           }}>
@@ -737,7 +756,7 @@ export default function ServiceDetail({ service }) {
             </Box>
           </Box>
 
-          <Stack spacing={2} sx={{ px: { xs: 2.5, sm: 4 }, py: 2.5 }}>
+          <Stack spacing={2} sx={{ px: { xs: 2.5, sm: 4 }, py: { xs: 2.5, md: 3 }, flexGrow: 1 }}>
             {service.objectif && (
               <>
                 <Typography sx={{ color: "#475569", fontSize: "0.98rem" }}>{service.objectif}</Typography>
@@ -750,7 +769,7 @@ export default function ServiceDetail({ service }) {
                 xs: "minmax(0, 1fr)",
                 md: service.valeurEntreprise ? "minmax(0, 58fr) minmax(0, 42fr)" : "minmax(0, 1fr)",
               },
-              alignItems: "center",
+              alignItems: "center", flexGrow: 1,
             }}>
               <Box sx={{
                 minWidth: 0, pr: { md: service.valeurEntreprise ? 3 : 0 },
@@ -772,7 +791,7 @@ export default function ServiceDetail({ service }) {
         </DialogContent>
 
         <DialogActions disableSpacing sx={{
-          px: { xs: 2.5, sm: 4 }, py: 1.5, gap: 1, flexWrap: "wrap",
+          px: { xs: 2.5, sm: 4 }, py: 1.5, gap: 1, flexWrap: "wrap", flexShrink: 0,
           borderTop: "1px solid #e2e8f0", bgcolor: "#fff",
         }}>
           <Button onClick={() => setDetailsOuverts(false)} sx={{ color: "#475569" }}>Fermer</Button>
