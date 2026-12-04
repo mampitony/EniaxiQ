@@ -706,76 +706,85 @@ export default function ServiceDetail({ service }) {
           <CloseIcon />
         </IconButton>
 
-        <DialogContent sx={{
-          p: 0,
-          display: "grid",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 42%) minmax(0, 58%)" },
-          alignItems: "stretch",
-          overflowWrap: "anywhere",
-        }}>
-          <Stack useFlexGap spacing={1.5} sx={{
-            display: "flex", flexDirection: "column", justifyContent: "space-between",
-            minWidth: 0, color: "#ffffff", p: { xs: 2.5, md: 3 },
-            pt: { xs: 6, md: 3 },
-            background: "linear-gradient(135deg, #061b49 0%, #1449a3 100%)",
+        <DialogContent sx={{ p: 0, bgcolor: "#fff", overflowWrap: "anywhere" }}>
+          <Box sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "minmax(0, 1fr) 144px" },
+            alignItems: "center", gap: { xs: 1, sm: 3 },
+            minHeight: { xs: 124, sm: 156 },
+            pl: { xs: 2.5, sm: 4 }, pr: { xs: 5.5, sm: 7 }, py: { xs: 2.5, sm: 3.5 },
+            background: "linear-gradient(110deg, #edf7ff, #d5eafb)",
           }}>
-            <Stack spacing={1}>
+            <Stack spacing={1} sx={{ minWidth: 0 }}>
               <Typography component="span" variant="caption" sx={{
                 alignSelf: "flex-start", px: 1.5, py: 0.5, borderRadius: "999px",
-                bgcolor: "rgba(255, 255, 255, 0.15)", fontWeight: 700,
+                bgcolor: "#dbeafe", color: "#075985", fontWeight: 700,
               }}>
                 {service.sousTitre || `Proposition ${service.numero}`}
               </Typography>
               <DialogTitle id={detailsId} component="h2" sx={{
-                p: 0, fontWeight: 800, fontSize: { xs: "1.45rem", md: "1.8rem" }, lineHeight: 1.2,
+                p: 0, color: "#0f172a", fontWeight: 800,
+                fontSize: { xs: "1.25rem", sm: "1.85rem" }, lineHeight: 1.2,
               }}>
                 {service.titre}
               </DialogTitle>
             </Stack>
             <Box sx={{
-              display: "grid", placeItems: "center", flexGrow: 1,
-              "& > img, & > svg": { maxHeight: { xs: 170, md: "min(170px, 21vh)" } },
+              display: "grid", placeItems: "center", width: { xs: 48, sm: "100%" },
+              "& > img, & > svg": { maxHeight: { xs: 50, sm: 108 }, objectFit: "contain" },
             }}>
               <IllustrationService key={service.ordre} ordre={Number(service.ordre)} icone={service.icone} />
             </Box>
-            {service.valeurEntreprise && (
-              <Box sx={{ p: 1.5, bgcolor: "rgba(255, 255, 255, 0.13)", borderRadius: 2 }}>
-                <Typography component="h3" variant="subtitle1" fontWeight={700}>Valeur pour l’entreprise</Typography>
-                <Typography variant="body2">{service.valeurEntreprise}</Typography>
-              </Box>
-            )}
-          </Stack>
+          </Box>
 
-          <Stack spacing={1.5} sx={{
-            minWidth: 0, p: { xs: 2.5, md: 3 }, bgcolor: "#ffffff", color: "#0f172a",
-          }}>
+          <Stack spacing={2} sx={{ px: { xs: 2.5, sm: 4 }, py: 2.5 }}>
             {service.objectif && (
               <>
-                <Typography sx={{ color: "#475569", fontSize: "0.98rem", pr: { md: 5 } }}>
-                  {service.objectif}
-                </Typography>
+                <Typography sx={{ color: "#475569", fontSize: "0.98rem" }}>{service.objectif}</Typography>
                 <Divider />
               </>
             )}
-            <Typography component="h3" variant="h6" fontWeight={700} sx={{ pr: { md: 5 } }}>
-              Prestations proposées
-            </Typography>
-            <Box sx={{ flexGrow: 1 }}>
-              <ListePrestations groupes={listeComplete.filter(({ lignes, titre }) => lignes.length || titre)} />
+            <Box sx={{
+              display: "grid", gap: { xs: 2, md: 3 },
+              gridTemplateColumns: {
+                xs: "minmax(0, 1fr)",
+                md: service.valeurEntreprise ? "minmax(0, 58fr) minmax(0, 42fr)" : "minmax(0, 1fr)",
+              },
+              alignItems: "center",
+            }}>
+              <Box sx={{
+                minWidth: 0, pr: { md: service.valeurEntreprise ? 3 : 0 },
+                borderRight: { md: service.valeurEntreprise ? "1px solid #e2e8f0" : "none" },
+              }}>
+                <Typography component="h3" variant="h6" fontWeight={800} sx={{ color: "#0f172a", mb: 0.5 }}>
+                  Prestations proposées
+                </Typography>
+                <ListePrestations groupes={listeComplete.filter(({ lignes, titre }) => lignes.length || titre)} />
+              </Box>
+              {service.valeurEntreprise && (
+                <Box sx={{ p: { xs: 1.75, sm: 2.5 }, bgcolor: "#e0f2fe", borderRadius: 2.5, color: "#0f172a" }}>
+                  <Typography component="h3" variant="subtitle1" fontWeight={800}>Valeur pour l’entreprise</Typography>
+                  <Typography variant="body2">{service.valeurEntreprise}</Typography>
+                </Box>
+              )}
             </Box>
-            <DialogActions disableSpacing sx={{ p: 0, pt: 1, gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
-              <Button onClick={() => setDetailsOuverts(false)} sx={{ color: "#475569" }}>Fermer</Button>
-              <Button component={Link} href={lienDevis} endIcon={<ArrowForwardIcon />}
-                onClick={() => setDetailsOuverts(false)}
-                sx={{
-                  px: 2, borderRadius: "999px", bgcolor: "#f5b800", color: "#0f172a", fontWeight: 700,
-                  "&:hover": { bgcolor: "#ffca28" },
-                }}>
-                Demander un devis
-              </Button>
-            </DialogActions>
           </Stack>
         </DialogContent>
+
+        <DialogActions disableSpacing sx={{
+          px: { xs: 2.5, sm: 4 }, py: 1.5, gap: 1, flexWrap: "wrap",
+          borderTop: "1px solid #e2e8f0", bgcolor: "#fff",
+        }}>
+          <Button onClick={() => setDetailsOuverts(false)} sx={{ color: "#475569" }}>Fermer</Button>
+          <Button component={Link} href={lienDevis} endIcon={<ArrowForwardIcon />}
+            onClick={() => setDetailsOuverts(false)}
+            sx={{
+              px: 2, borderRadius: "999px", bgcolor: "#f5b800", color: "#0f172a", fontWeight: 700,
+              "&:hover": { bgcolor: "#ffca28" },
+            }}>
+            Demander un devis
+          </Button>
+        </DialogActions>
       </Dialog>
     </>
   );
