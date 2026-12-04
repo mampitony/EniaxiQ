@@ -7,16 +7,19 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
-import Collapse from "@mui/material/Collapse";
-import useMediaQuery from "@mui/material/useMediaQuery";
 import Divider from "@mui/material/Divider";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import IconButton from "@mui/material/IconButton";
+import CloseIcon from "@mui/icons-material/Close";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import NorthEastIcon from "@mui/icons-material/NorthEast";
-import CheckIcon from "@mui/icons-material/Check";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DynamicIcon from "@/components/common/DynamicIcon";
-import { BFT_COLORS, softShadow } from "@/themes/theme";
 import { ROUTES } from "@/lib/constants";
+
 
 /**
  * Accepte les deux schémas possibles d'un document Firestore :
@@ -42,96 +45,6 @@ function normaliserService(service) {
   return { prestations, sousCategories };
 }
 
-function effetCascade(ouvert, index) {
-  return {
-    opacity: ouvert ? 1 : 0,
-    transform: ouvert ? "translateX(0)" : "translateX(-10px)",
-    transition: "opacity 0.35s ease, transform 0.35s ease",
-    transitionDelay: ouvert ? `${index * 70}ms` : "0ms",
-    "@media (prefers-reduced-motion: reduce)": { transition: "none", transform: "none" },
-  };
-}
-
-function ListePrestations({ prestations, ouvert, depart = 0, sombre = false }) {
-  const IconePrestation = sombre ? CheckIcon : CheckCircleIcon;
-
-  return (
-    <Stack component="ul" spacing={sombre ? 0 : 1.75} sx={{ listStyle: "none", p: 0, m: 0, ...(sombre && { flex: 1 }) }}>
-      {prestations.map((prestation, i) => (
-        <Stack
-          component="li"
-          key={`${i}-${prestation}`}
-          sx={{
-            ...effetCascade(ouvert, depart + i),
-            ...(sombre && {
-              py: { xs: 2, lg: 1.25, xl: 1.5 },
-              flex: "1 0 auto",
-              borderRadius: 1.5,
-              transition: "background-color 0.25s ease, color 0.25s ease",
-              transitionDelay: "0ms",
-              "@media (hover: hover) and (pointer: fine)": {
-                pr: "8px",
-                "&:hover": {
-                  bgcolor: "rgba(56, 189, 248, 0.08)",
-                  color: "#ffffff",
-                  "& .prestation-contenu": { transform: "translateX(8px)" },
-                  "& .prestation-coche": { filter: "drop-shadow(0 0 6px rgba(56, 189, 248, 0.8))" },
-                },
-              },
-              "@media (prefers-reduced-motion: reduce)": {
-                transition: "none",
-                transform: "none",
-                "&:hover .prestation-contenu": { transform: "none" },
-              },
-              "@keyframes apparitionPrestation": {
-                from: { opacity: 0, transform: "translateX(-10px)" },
-                to: { opacity: 1, transform: "translateX(0)" },
-              },
-              "@media (prefers-reduced-motion: no-preference)": {
-                animation: `apparitionPrestation 0.35s ease ${(depart + i) * 70}ms both`,
-              },
-              "& + li": { borderTop: "1px solid rgba(255, 255, 255, 0.1)" },
-            }),
-          }}
-        >
-          <Stack
-            className="prestation-contenu"
-            direction="row"
-            spacing={1.5}
-            alignItems={sombre ? "center" : "flex-start"}
-            sx={{
-              minWidth: 0,
-              ...(sombre && {
-                transition: "all 0.25s ease",
-                "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-              }),
-            }}
-          >
-            <IconePrestation
-              className="prestation-coche"
-              sx={{
-                fontSize: 22,
-                mt: "1px",
-                color: sombre ? "#38bdf8" : "primary.main",
-                flexShrink: 0,
-                ...(sombre && {
-                  transition: "filter 0.25s ease",
-                  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-                }),
-              }}
-            />
-            <Typography sx={{
-              minWidth: 0,
-              overflowWrap: "anywhere",
-              ...(sombre && { fontSize: { xs: "1.05rem", lg: "0.9rem", xl: "1rem" } }),
-            }}>{prestation}</Typography>
-          </Stack>
-        </Stack>
-      ))}
-    </Stack>
-  );
-}
-
 function MicrosoftCloud3D() {
   const id = useId();
   const paint = (name) => `url(#${id}-${name})`;
@@ -144,7 +57,7 @@ function MicrosoftCloud3D() {
       viewBox="0 0 380 270"
       aria-hidden="true"
       focusable="false"
-      sx={{ display: "block", width: { xs: 250, md: 340 }, maxWidth: "100%", height: "auto", mx: { xs: "auto", md: 0 }, mb: 2 }}
+      sx={{ display: "block", width: { xs: 170, md: 220 }, maxWidth: "100%", height: "auto" }}
     >
       <defs>
         <linearGradient id={`${id}-metal`} x1="9%" y1="100%" x2="74%" y2="0%">
@@ -211,7 +124,7 @@ function SupportHeadset3D() {
 
   return (
     <Box component="svg" viewBox="0 0 380 270" aria-hidden="true" focusable="false"
-      sx={{ display: "block", width: { xs: 250, md: 340 }, maxWidth: "100%", height: "auto", mx: { xs: "auto", md: 0 }, mb: 2 }}>
+      sx={{ display: "block", width: { xs: 170, md: 220 }, maxWidth: "100%", height: "auto" }}>
       <defs>
         <linearGradient id={`${id}-metal`} x1="0%" y1="82%" x2="85%" y2="12%">
           <stop stopColor="#0b1c42" />
@@ -281,7 +194,7 @@ function InfrastructureNetwork3D() {
 
   return (
     <Box component="svg" viewBox="0 0 380 270" aria-hidden="true" focusable="false"
-      sx={{ display: "block", width: { xs: 250, md: 340 }, maxWidth: "100%", height: "auto", mx: { xs: "auto", md: 0 }, mb: 2 }}>
+      sx={{ display: "block", width: { xs: 170, md: 220 }, maxWidth: "100%", height: "auto" }}>
       <defs>
         <linearGradient id={`${id}-metal`} x2="85%" y2="100%">
           <stop stopColor="#edfaff" />
@@ -370,7 +283,7 @@ function CybersecurityShield3D() {
 
   return (
     <Box component="svg" viewBox="0 0 380 270" aria-hidden="true" focusable="false"
-      sx={{ display: "block", width: { xs: 250, md: 340 }, maxWidth: "100%", height: "auto", mx: { xs: "auto", md: 0 }, mb: 2 }}>
+      sx={{ display: "block", width: { xs: 170, md: 220 }, maxWidth: "100%", height: "auto" }}>
       <defs>
         <linearGradient id={`${id}-metal`} x2="88%" y2="100%">
           <stop stopColor="#f5fbff" />
@@ -453,7 +366,7 @@ function FleetManagement3D() {
 
   return (
     <Box component="svg" viewBox="0 0 380 270" aria-hidden="true" focusable="false"
-      sx={{ display: "block", width: { xs: 250, md: 340 }, maxWidth: "100%", height: "auto", mx: { xs: "auto", md: 0 }, mb: 2 }}>
+      sx={{ display: "block", width: { xs: 170, md: 220 }, maxWidth: "100%", height: "auto" }}>
       <defs>
         <linearGradient id={`${id}-metal`} x2="80%" y2="100%">
           <stop stopColor="#f4fbff" />
@@ -542,7 +455,7 @@ function BackupContinuity3D() {
 
   return (
     <Box component="svg" viewBox="0 0 380 270" aria-hidden="true" focusable="false"
-      sx={{ display: "block", width: { xs: 250, md: 340 }, maxWidth: "100%", height: "auto", mx: { xs: "auto", md: 0 }, mb: 2 }}>
+      sx={{ display: "block", width: { xs: 170, md: 220 }, maxWidth: "100%", height: "auto" }}>
       <defs>
         <linearGradient id={`${id}-silver`} x2="82%" y2="100%">
           <stop stopColor="#f8fcff" />
@@ -621,306 +534,249 @@ function BackupContinuity3D() {
   );
 }
 
-/**
- * Affiche une proposition complète du catalogue.
- *  - service         : document Firestore (numero, titre, objectif, prestations ou categories/sousCategories…)
- *  - index           : position dans la liste (alterne fond gris clair / blanc)
- */
-export default function ServiceDetail({ service, index = 0 }) {
-  const support = service.id === "support-informatique" || Number(service.ordre) === 1;
-  const microsoft = service.id === "microsoft-365" || Number(service.ordre) === 2;
-  const ordre = Number(service.ordre);
-  const titreNormalise = service.titre?.normalize("NFD").replace(/\p{M}/gu, "") ?? "";
-  const cybersecurite = ordre === 4 || /cybersecurite|securisation/i.test(titreNormalise);
-  const infrastructure = ordre === 3 || /infrastructure/i.test(titreNormalise);
-  const parc = ordre === 5 || /parc informatique|terminaux/i.test(titreNormalise);
-  const sauvegarde = ordre === 6 || /sauvegarde|continuite/i.test(titreNormalise);
-  const carteSombre = support || microsoft || infrastructure || cybersecurite || parc || sauvegarde;
-  const Illustration = support ? SupportHeadset3D
-    : microsoft ? MicrosoftCloud3D
-      : sauvegarde && ![3, 4, 5].includes(ordre) ? BackupContinuity3D
-        : ordre === 5 || (parc && ordre !== 3 && ordre !== 4) ? FleetManagement3D
-          : cybersecurite ? CybersecurityShield3D : InfrastructureNetwork3D;
-  const titre = microsoft && !support
-    ? service.titre?.match(/^(.*?)(Microsoft\s+365.*)$/i)
-    : carteSombre && (service.titre?.match(/^(.+?)(\s+(?:&|et)\s+.+)$/i)
-      ?? service.titre?.match(/^(.+)(\s+\S+)$/));
-  const [survole, setSurvole] = useState(false);
-  const [ouvertureManuelle, setOuvertureManuelle] = useState(null);
-  const mouvementReduit = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const ouvert = carteSombre || (ouvertureManuelle ?? survole);
-  const panneauId = `${service.id}-prestations`;
+const ILLUSTRATIONS = {
+  1: SupportHeadset3D,
+  2: MicrosoftCloud3D,
+  3: InfrastructureNetwork3D,
+  4: CybersecurityShield3D,
+  5: FleetManagement3D,
+  6: BackupContinuity3D,
+};
 
-  const fondCarte = index % 2 === 0 ? "#ffffff" : BFT_COLORS.light;
+function IllustrationService({ ordre, icone }) {
+  const [imageIndisponible, setImageIndisponible] = useState(false);
+  const Illustration = ILLUSTRATIONS[ordre];
 
-  const { prestations, sousCategories } = normaliserService(service);
-
-  const debutsCategories = [];
-  let nombrePrestations = prestations.length;
-  for (const categorie of sousCategories) {
-    debutsCategories.push(nombrePrestations);
-    nombrePrestations += categorie.prestations.length;
+  if (ordre && !imageIndisponible) {
+    return (
+      <Box component="img" src={`/images/service-${ordre}.png`} alt=""
+        loading="lazy" onError={() => setImageIndisponible(true)}
+        sx={{
+          width: "100%",
+          maxWidth: { xs: 235, md: 320 },
+          height: "auto",
+          objectFit: "contain",
+          filter: "drop-shadow(0 18px 25px rgba(2, 8, 23, 0.55))",
+          display: "block",
+        }}
+      />
+    );
   }
 
-  const aDesDetails = Boolean(prestations.length || sousCategories.length);
+  return Illustration ? <Illustration /> : <DynamicIcon name={icone} sx={{ fontSize: 72, color: "#bae6fd" }} />;
+}
 
-  const carteSx = {
-    p: { xs: 3, md: 4 },
-    borderRadius: 4,
-    bgcolor: fondCarte,
-    border: "1px solid #e2e8f0",
-    boxShadow: softShadow,
-  };
+function ListePrestations({ groupes }) {
+  return groupes.map(({ titre, lignes, index }) => (
+    <Box key={index}>
+      {titre && <Typography component="h4" variant="subtitle2" sx={{ mt: 1 }}>{titre}</Typography>}
+      <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0, listStyle: "none" }}>
+        {lignes.map((ligne, i) => (
+          <Box component="li" key={i} sx={{
+            display: "flex", alignItems: "flex-start", gap: 1.3, py: 0.5, pr: 0.75,
+            transition: "transform 0.25s ease",
+            "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
+              "&:hover": { transform: "translateX(5px)" },
+            },
+          }}>
+            <CheckCircleIcon sx={{ color: "#1d63dc", fontSize: 17, mt: "2px", flexShrink: 0 }} />
+            <Typography sx={{ fontSize: "0.95rem", fontWeight: 500, color: "#1e293b" }}>{ligne}</Typography>
+          </Box>
+        ))}
+      </Stack>
+    </Box>
+  ));
+}
 
-  const panneauSombreSx = carteSombre ? {
-    px: { xs: 2, md: 3, lg: 1.5, xl: 2 },
-    py: { xs: 2.5, md: 3, lg: 2 },
-    boxSizing: "border-box",
-    flex: 1,
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "space-between",
-    bgcolor: "rgba(255, 255, 255, 0.03)",
-    border: "1px solid rgba(148, 163, 184, 0.2)",
-    borderRadius: 3,
-    backdropFilter: "blur(12px)",
-  } : {};
-  const groupeSx = carteSombre ? {
-    p: 0,
-    bgcolor: "transparent",
-    color: "inherit",
-    display: "flex",
-    flexDirection: "column",
-    flex: "1 0 auto",
-  } : carteSx;
-  const ColonnePrestations = carteSombre ? Box : Collapse;
+export default function ServiceDetail({ service }) {
+  const [detailsOuverts, setDetailsOuverts] = useState(false);
+  const mouvementReduit = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const detailsId = useId();
+  const { prestations, sousCategories } = normaliserService(service);
+  const groupes = [{ titre: "", prestations }, ...sousCategories];
+  const apercu = [];
+  const listeComplete = groupes.map(({ titre, prestations: lignes }, index) => ({ titre, lignes, index }));
+  const lienDevis = `${ROUTES.contact}?service=${service.id}`;
+  let places = 4;
+
+  groupes.forEach(({ titre, prestations: lignes }, index) => {
+    const visibles = lignes.slice(0, places);
+    if (visibles.length) apercu.push({ titre, lignes: visibles, index });
+    places -= visibles.length;
+  });
 
   return (
-    <Box
-      component="section"
-      id={service.id}
-      aria-labelledby={`${service.id}-titre`}
-      sx={{ minWidth: 0, height: "100%" }}
-    >
-      <Paper
-        elevation={0}
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") setSurvole(true);
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "mouse") return;
-          setSurvole(false);
-          setOuvertureManuelle((valeur) => valeur === false ? null : valeur);
-        }}
+    <>
+      <Paper component="section" id={service.id} aria-labelledby={`${service.id}-titre`} elevation={0}
         sx={{
-          ...carteSx,
-          ...(carteSombre && {
-            color: "#ffffff",
-            background: support || !microsoft
-              ? "radial-gradient(ellipse at 95% 4%, rgba(13, 59, 142, 0.42), transparent 60%), linear-gradient(135deg, #020817 0%, #041338 60%, #0a2563 100%)"
-              : "radial-gradient(ellipse at 95% 4%, rgba(13, 59, 142, 0.42), transparent 60%), #020817",
-            border: "none",
-            boxShadow: "0 24px 64px rgba(2, 8, 23, 0.45)",
-          }),
-          overflowWrap: "anywhere",
-          width: "100%",
-          height: "100%",
-          boxSizing: "border-box",
-          p: { xs: 2.5, md: 3, lg: 2.5, xl: 3 },
-          transform: "scale(1)",
-          transition: mouvementReduit ? "none" : "all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1)",
-          ...(!carteSombre && survole && {
-            borderColor: BFT_COLORS.gold,
-            boxShadow: "0 20px 48px rgba(3, 14, 41, 0.22), 0 0 16px rgba(245, 184, 0, 0.28)",
-            transform: mouvementReduit ? "none" : "scale(1.025)",
-          }),
-          display: "flex",
-          flexDirection: { xs: "column", md: "row" },
-          gap: { xs: 3, md: 4, lg: 2, xl: 3 },
-          alignItems: "stretch",
-        }}
-      >
-        <Box sx={{
-          minWidth: 0,
-          flex: { md: aDesDetails ? "5 1 0" : "1 1 0" },
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
+          height: "100%", minWidth: 0, overflow: "hidden", position: "relative", isolation: "isolate",
+          "&::after": {
+            content: '""', position: "absolute", bottom: 0, left: 0, zIndex: -1,
+            width: 122, height: 46,
+            background: "linear-gradient(105deg, #0d3b8e, #38bdf8)",
+            clipPath: "path('M 0 0 C 36 19 69 45 122 46 H 0 Z')",
+          },
+          display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 38%) minmax(0, 62%)" },
+          bgcolor: "#ffffff", color: "#0f172a", borderRadius: 4,
+          boxShadow: "0 12px 35px rgba(15, 23, 42, 0.08)",
+          "@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)": {
+            transition: "all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1)",
+            "& .service-illustration": {
+              transition: "transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1)",
+            },
+            "&:hover": {
+              transform: "translateY(-4px)",
+              boxShadow: "0 18px 45px rgba(15, 23, 42, 0.12)",
+              "& .service-illustration": { transform: "scale(1.05)" },
+            },
+          },
         }}>
-          <Box>
-            {carteSombre ? (
-              <Illustration />
-            ) : (
-              <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-                <Box
-                  sx={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 3,
-                    display: "grid",
-                    placeItems: "center",
-                    bgcolor: "rgba(29, 99, 220, 0.1)",
-                    color: "primary.main",
-                  }}
-                >
-                  <DynamicIcon name={service.icone} />
-                </Box>
-                <Typography
-                  variant="overline"
-                  sx={{ color: "primary.main", fontWeight: 700, letterSpacing: "0.12em" }}
-                >
-                  Proposition {service.numero}
-                </Typography>
-              </Stack>
-
-            )}
-
-            <Typography
-              id={`${service.id}-titre`}
-              variant="h2"
-              component="h2"
-              sx={carteSombre
-                ? { color: "#fff", fontWeight: 800, fontSize: { xs: "1.85rem", md: "2.3rem", lg: "1.4rem", xl: "1.7rem" }, lineHeight: 1.15 }
-                : { fontSize: { xs: "1.6rem", md: "2rem" } }}
-            >
-              {titre?.[1]?.trim() ? (
-                <>
-                  {titre[1].trimEnd()}{" "}
-                  <Box component="span" sx={{ display: "block", color: "#bae6fd" }}>
-                    {titre[2].trimStart()}
-                  </Box>
-                </>
-              ) : service.titre}
-            </Typography>
-            {service.sousTitre && (
-              <Typography color={carteSombre ? "#cbd5e1" : "text.secondary"} sx={{ mt: 1, ...(carteSombre && { mb: 3 }) }}>{service.sousTitre}</Typography>
-            )}
-
-            {carteSombre && service.objectif && (
-              <Typography sx={{ color: "#cbd5e1", mt: 1, mb: 3 }}>
-                {service.objectif}
-              </Typography>
-            )}
-
-            {!carteSombre && (
-              <Box sx={{ width: 56, height: 4, borderRadius: 2, bgcolor: BFT_COLORS.gold, my: 2.5 }} />
-            )}
-
-            {!carteSombre && service.objectif && (
-              <>
-                <Typography
-                  variant="overline"
-                  sx={{ color: "text.secondary", fontWeight: 700, letterSpacing: "0.1em" }}
-                >
-                  Objectif
-                </Typography>
-                <Typography sx={{ color: "text.secondary", mb: 3.5 }}>{service.objectif}</Typography>
-              </>
-            )}
-
+        <Box sx={{
+          display: "grid", placeItems: "center", p: { xs: 1.5, sm: 0.75 },
+          background: [
+            "linear-gradient(90deg, transparent 62%, #ffffff 100%)",
+            "radial-gradient(ellipse at 42% 49%, #2a8de4 0%, #0d4fa6 34%, #041631 78%)",
+          ].join(", "),
+          minHeight: { xs: 220, sm: 0 }, minWidth: 0,
+          "& .service-illustration > svg": { filter: "drop-shadow(0 8px 12px rgba(2, 8, 23, 0.48)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.48))" },
+        }}>
+          <Box className="service-illustration" sx={{ width: "100%", minWidth: 0, display: "grid", placeItems: "center" }}>
+            <IllustrationService key={service.ordre} ordre={Number(service.ordre)} icone={service.icone} />
           </Box>
-
-          <Button
-            variant="contained"
-            color="secondary"
-            size="large"
-            endIcon={carteSombre ? <NorthEastIcon /> : <ArrowForwardIcon />}
-            component={Link}
-            href={`${ROUTES.contact}?service=${service.id}`}
-            sx={{
-              fontWeight: 700,
-              alignSelf: "flex-start",
-              mt: "auto",
-              width: { xs: "100%", sm: "auto" },
-              ...(carteSombre && { bgcolor: "#f5b800", color: "#030e29", "&:hover": { bgcolor: "#ffca28" } }),
-            }}
-          >
-            {carteSombre ? "Demander un devis" : "Demander un devis pour cette offre"}
-          </Button>
-          {!carteSombre && aDesDetails && (
-            <Box sx={{ mt: 1 }}>
-              <Button
-                type="button"
-                aria-expanded={ouvert}
-                aria-controls={panneauId}
-                onClick={() => setOuvertureManuelle(!ouvert)}
-              >
-                {ouvert ? "Masquer les prestations" : "Voir les prestations"}
-              </Button>
-            </Box>
-          )}
         </Box>
 
-        {aDesDetails && (
-          <ColonnePrestations
-            id={panneauId}
-            {...(carteSombre ? {} : {
-              in: ouvert,
-              timeout: mouvementReduit ? 0 : 350,
-              easing: "ease",
-              "aria-hidden": !ouvert,
-            })}
-            sx={{
-              minWidth: 0,
-              flex: { md: "7 1 0" },
-              ...(carteSombre && { display: "flex", flexDirection: "column" }),
-            }}
-          >
-            <Box sx={{
-              pb: carteSombre ? 0 : 1,
-              overflowWrap: "anywhere",
-              ...(carteSombre && { display: "flex", flexDirection: "column", flex: 1 }),
-            }}>
-              <Box sx={panneauSombreSx}>
-                <Typography variant="h5" component="h3" sx={{ mb: { xs: 3, lg: 1.5 }, ...(carteSombre && { color: "#fff", fontWeight: 800, fontSize: { lg: "1.12rem", xl: "1.3rem" } }) }}>
-                  Prestations proposées
-                </Typography>
+        <Stack spacing={1.5} sx={{ p: { xs: 2.5, md: 3 }, minWidth: 0, overflowWrap: "anywhere", bgcolor: "#ffffff" }}>
+          <Typography component="span" variant="caption" sx={{
+            alignSelf: "flex-start", maxWidth: "100%", px: 2, py: 0.6, fontSize: "0.85rem",
+            bgcolor: "#e0f2fe", color: "#0369a1", borderRadius: "999px", fontWeight: 700,
+          }}>
+            {service.sousTitre || `Proposition ${service.numero}`}
+          </Typography>
+          <Typography id={`${service.id}-titre`} component="h2" sx={{
+            fontSize: { xs: "1.5rem", md: "1.7rem" }, textTransform: "none", fontWeight: 800, lineHeight: 1.2, color: "#0f172a",
+          }}>
+            {service.titre}
+          </Typography>
+          {service.objectif && <Typography variant="body2" sx={{ fontSize: "0.98rem", color: "#475569", pb: 1 }}>{service.objectif}</Typography>}
 
-                <Stack spacing={3} sx={carteSombre ? { flex: 1 } : undefined}>
-                  {prestations.length > 0 && (
-                    <Paper elevation={0} sx={groupeSx}>
-                      <ListePrestations prestations={prestations} ouvert={ouvert} sombre={carteSombre} />
-                    </Paper>
-                  )}
-
-                  {sousCategories.map((categorie, i) => (
-                    <Paper key={`${i}-${categorie.titre}`} elevation={0} sx={groupeSx}>
-                      <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-                        <Box
-                          aria-hidden="true"
-                          sx={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: "50%",
-                            display: "grid",
-                            placeItems: "center",
-                            flexShrink: 0,
-                            bgcolor: BFT_COLORS.gold,
-                            color: BFT_COLORS.navy,
-                            fontWeight: 800,
-                          }}
-                        >
-                          {i + 1}
-                        </Box>
-                        <Typography variant="h6" component="h4">
-                          {categorie.titre}
-                        </Typography>
-                      </Stack>
-                      <Divider sx={{ mb: 2.5, ...(carteSombre && { borderColor: "rgba(255, 255, 255, 0.1)" }) }} />
-                      <ListePrestations
-                        prestations={categorie.prestations}
-                        ouvert={ouvert}
-                        sombre={carteSombre}
-                        depart={debutsCategories[i]}
-                      />
-                    </Paper>
-                  ))}
-                </Stack>
-              </Box>
+          {apercu.length > 0 && (
+            <Box sx={{ borderTop: "1px solid #e2e8f0", pt: 1.5 }}>
+              <ListePrestations groupes={apercu} />
             </Box>
-          </ColonnePrestations>
-        )}
+          )}
+
+          <Box sx={{ flexGrow: 1 }} />
+          <Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+            <Button component={Link} href={lienDevis}
+              endIcon={<ArrowForwardIcon />} sx={{
+                px: 2, borderRadius: "999px", bgcolor: "#f5b800", color: "#0f172a", fontWeight: 700,
+                "&:hover": { bgcolor: "#ffca28" },
+              }}>
+              Demander un devis
+            </Button>
+            <Button type="button" aria-haspopup="dialog"
+              onClick={() => setDetailsOuverts(true)} sx={{ color: "#0369a1" }}>
+              Plus de détails
+            </Button>
+          </Stack>
+        </Stack>
       </Paper>
-    </Box>
+      <Dialog
+        open={detailsOuverts}
+        onClose={() => setDetailsOuverts(false)}
+        aria-labelledby={detailsId}
+        fullWidth
+        maxWidth="lg"
+        scroll="paper"
+        transitionDuration={mouvementReduit ? 0 : undefined}
+        slotProps={{
+          backdrop: { sx: { backdropFilter: "blur(6px)", bgcolor: "rgba(15, 23, 42, 0.46)" } },
+          paper: { sx: { borderRadius: 4, m: { xs: 1.5, sm: 3 }, position: "relative", boxShadow: "0 28px 85px rgba(2, 8, 23, 0.38)" } },
+        }}
+      >
+        <IconButton
+          aria-label="Fermer les détails"
+          onClick={() => setDetailsOuverts(false)}
+          sx={{
+            position: "absolute", top: 8, right: 8, zIndex: 1,
+            bgcolor: "#ffffff", color: "#0f172a",
+            "&:hover": { bgcolor: "#e0f2fe" },
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+
+        <DialogContent sx={{
+          p: 0,
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 42%) minmax(0, 58%)" },
+          alignItems: "stretch",
+          overflowWrap: "anywhere",
+        }}>
+          <Stack useFlexGap spacing={1.5} sx={{
+            display: "flex", flexDirection: "column", justifyContent: "space-between",
+            minWidth: 0, color: "#ffffff", p: { xs: 2.5, md: 3 },
+            pt: { xs: 6, md: 3 },
+            background: "linear-gradient(135deg, #061b49 0%, #1449a3 100%)",
+          }}>
+            <Stack spacing={1}>
+              <Typography component="span" variant="caption" sx={{
+                alignSelf: "flex-start", px: 1.5, py: 0.5, borderRadius: "999px",
+                bgcolor: "rgba(255, 255, 255, 0.15)", fontWeight: 700,
+              }}>
+                {service.sousTitre || `Proposition ${service.numero}`}
+              </Typography>
+              <DialogTitle id={detailsId} component="h2" sx={{
+                p: 0, fontWeight: 800, fontSize: { xs: "1.45rem", md: "1.8rem" }, lineHeight: 1.2,
+              }}>
+                {service.titre}
+              </DialogTitle>
+            </Stack>
+            <Box sx={{
+              display: "grid", placeItems: "center", flexGrow: 1,
+              "& > img, & > svg": { maxHeight: { xs: 170, md: "min(170px, 21vh)" } },
+            }}>
+              <IllustrationService key={service.ordre} ordre={Number(service.ordre)} icone={service.icone} />
+            </Box>
+            {service.valeurEntreprise && (
+              <Box sx={{ p: 1.5, bgcolor: "rgba(255, 255, 255, 0.13)", borderRadius: 2 }}>
+                <Typography component="h3" variant="subtitle1" fontWeight={700}>Valeur pour l’entreprise</Typography>
+                <Typography variant="body2">{service.valeurEntreprise}</Typography>
+              </Box>
+            )}
+          </Stack>
+
+          <Stack spacing={1.5} sx={{
+            minWidth: 0, p: { xs: 2.5, md: 3 }, bgcolor: "#ffffff", color: "#0f172a",
+          }}>
+            {service.objectif && (
+              <>
+                <Typography sx={{ color: "#475569", fontSize: "0.98rem", pr: { md: 5 } }}>
+                  {service.objectif}
+                </Typography>
+                <Divider />
+              </>
+            )}
+            <Typography component="h3" variant="h6" fontWeight={700} sx={{ pr: { md: 5 } }}>
+              Prestations proposées
+            </Typography>
+            <Box sx={{ flexGrow: 1 }}>
+              <ListePrestations groupes={listeComplete.filter(({ lignes, titre }) => lignes.length || titre)} />
+            </Box>
+            <DialogActions disableSpacing sx={{ p: 0, pt: 1, gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <Button onClick={() => setDetailsOuverts(false)} sx={{ color: "#475569" }}>Fermer</Button>
+              <Button component={Link} href={lienDevis} endIcon={<ArrowForwardIcon />}
+                onClick={() => setDetailsOuverts(false)}
+                sx={{
+                  px: 2, borderRadius: "999px", bgcolor: "#f5b800", color: "#0f172a", fontWeight: 700,
+                  "&:hover": { bgcolor: "#ffca28" },
+                }}>
+                Demander un devis
+              </Button>
+            </DialogActions>
+          </Stack>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

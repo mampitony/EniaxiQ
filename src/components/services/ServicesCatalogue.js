@@ -14,7 +14,6 @@ import ModalitesSection from "@/components/services/ModalitesSection";
 import CtaBanner from "@/components/common/CtaBanner";
 import ServiceDetail from "@/components/services/ServiceDetail";
 import useServices from "@/hooks/useServices";
-import { BFT_COLORS } from "@/themes/theme";
 
 export default function ServicesCatalogue() {
   const { services, loading, error, recharger } = useServices();
@@ -33,20 +32,19 @@ export default function ServicesCatalogue() {
       <Box
         component="section"
         aria-labelledby="catalogue-titre"
-        sx={{
-          color: "#fff",
-          py: { xs: 7, md: 10 },
-          background: `
-            radial-gradient(circle at 12% 20%, rgba(29, 99, 220, 0.38), transparent 45%),
-            radial-gradient(circle at 90% 90%, rgba(245, 184, 0, 0.12), transparent 40%),
-            ${BFT_COLORS.navy}
-          `,
-        }}
+        sx={{ color: "#0f172a", textAlign: "center", pt: { xs: 4, md: 6 }, pb: { xs: 1, md: 2 } }}
       >
         <Container maxWidth="lg">
           <Typography
             variant="overline"
-            sx={{ color: BFT_COLORS.gold, fontWeight: 700, letterSpacing: "0.12em" }}
+            sx={{
+              color: "#1d63dc", fontWeight: 700, letterSpacing: "0.12em",
+              display: "inline-flex", alignItems: "center", gap: 2,
+              "&::before, &::after": {
+                content: '""', display: "block", width: { xs: 26, md: 64 },
+                height: "1px", bgcolor: "rgba(29, 99, 220, 0.4)",
+              },
+            }}
           >
             Catalogue
           </Typography>
@@ -54,15 +52,16 @@ export default function ServicesCatalogue() {
             id="catalogue-titre"
             variant="h1"
             component="h1"
-            sx={{ fontSize: { xs: "2.3rem", md: "3.2rem" }, mt: 0.5, mb: 2 }}
+            sx={{ fontSize: { xs: "2.3rem", md: "3.2rem" }, mt: 0.5, mb: 2, fontWeight: 800 }}
           >
-            Nos <span style={{ color: BFT_COLORS.gold }}>services</span>
+            Nos services
           </Typography>
           <Typography
             sx={{
-              color: "rgba(255, 255, 255, 0.8)",
+              color: "#334155",
               fontSize: { xs: "1.05rem", md: "1.15rem" },
               maxWidth: 680,
+              mx: "auto",
             }}
           >
             Support informatique, administration Microsoft 365 et sécurisation de votre
@@ -70,7 +69,7 @@ export default function ServicesCatalogue() {
           </Typography>
 
           {services.length > 0 && (
-            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ mt: 4 }}>
+            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ mt: 3, justifyContent: "center" }}>
               {services.map((s) => (
                 <Chip
                   key={s.id}
@@ -80,12 +79,12 @@ export default function ServicesCatalogue() {
                   icon={<DynamicIcon name={s.icone} fontSize="small" />}
                   label={`Proposition ${s.numero}`}
                   sx={{
-                    color: "#fff",
+                    color: "#0f172a",
                     fontWeight: 600,
-                    bgcolor: "rgba(255, 255, 255, 0.08)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    "& .MuiChip-icon": { color: BFT_COLORS.gold },
-                    "&:hover": { bgcolor: "rgba(255, 255, 255, 0.16)" },
+                    bgcolor: "rgba(255, 255, 255, 0.8)",
+                    border: "1px solid rgba(29, 99, 220, 0.22)",
+                    "& .MuiChip-icon": { color: "#1d63dc" },
+                    "&:hover": { bgcolor: "#e0edff" },
                   }}
                 />
               ))}
@@ -96,7 +95,7 @@ export default function ServicesCatalogue() {
 
       {/* Liste des propositions */}
       {loading && (
-        <Box sx={{ bgcolor: BFT_COLORS.light, py: { xs: 7, md: 10 } }}>
+        <Box sx={{ py: { xs: 7, md: 10 } }}>
           <Container maxWidth="lg">
             <Box
               sx={{
@@ -120,7 +119,7 @@ export default function ServicesCatalogue() {
       )}
 
       {error && (
-        <Box sx={{ bgcolor: BFT_COLORS.light, py: 8 }}>
+        <Box sx={{ py: 8 }}>
           <Container maxWidth="lg">
             <Alert
               severity="warning"
@@ -137,7 +136,7 @@ export default function ServicesCatalogue() {
       )}
 
       {!loading && !error && services.length === 0 && (
-        <Box sx={{ bgcolor: BFT_COLORS.light, py: 10 }}>
+        <Box sx={{ py: 10 }}>
           <Container maxWidth="lg">
             <Typography align="center" color="text.secondary">
               Le catalogue sera bientôt disponible.
@@ -147,18 +146,20 @@ export default function ServicesCatalogue() {
       )}
 
       {services.length > 0 && (
-        <Container maxWidth={false} sx={{ px: { xs: 2, sm: 3, md: 4 }, py: { xs: 4, md: 6 } }}>
-          <Box sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "repeat(2, 1fr)" },
-            gap: 3,
-            alignItems: "stretch",
-          }}>
-            {services.map((service, index) => (
-              <ServiceDetail key={service.id} service={service} index={index} />
-            ))}
-          </Box>
-        </Container>
+        <Box>
+          <Container maxWidth={false} sx={{ px: { xs: 1.5, sm: 2, md: 3 }, py: { xs: 4, md: 6 } }}>
+            <Box sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", lg: "repeat(2, 1fr)" },
+              gap: 4,
+              alignItems: "stretch",
+            }}>
+              {services.map((service, index) => (
+                <ServiceDetail key={service.id} service={service} index={index} />
+              ))}
+            </Box>
+          </Container>
+        </Box>
       )}
 
       {/* Appel à l'action vers la page de devis */}
