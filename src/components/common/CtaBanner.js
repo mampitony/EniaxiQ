@@ -18,6 +18,7 @@ import { CTA_DEVIS_LABEL, ROUTES } from "@/lib/constants";
  */
 export default function CtaBanner({
   integre = false,
+  fondPartage = false,
   titre = "Un projet, une question ?",
   motCle = "Parlons-en.",
   description = "Décrivez-nous votre besoin : nous revenons vers vous rapidement avec une proposition adaptée à votre entreprise.",
@@ -32,23 +33,27 @@ export default function CtaBanner({
         width: "100%",
         boxSizing: "border-box",
         borderRadius: 0,
-        py: integre ? 0 : { xs: 7, md: 9 },
+        py: integre ? 0 : fondPartage ? { xs: 4, md: 5 } : { xs: 7, md: 9 },
         px: integre ? 0 : 2,
         textAlign: "center",
-        color: integre ? "#0f172a" : "#ffffff",
-        background: integre ? "#ffffff" : "linear-gradient(110deg, #06214d 0%, #0b4a8f 50%, #1273a8 100%)",
+        color: integre || fondPartage ? "#0f172a" : "#ffffff",
+        background: fondPartage
+          ? "transparent"
+          : integre ? "#ffffff" : "linear-gradient(110deg, #06214d 0%, #0b4a8f 50%, #1273a8 100%)",
       }}
     >
-      <Typography sx={{ color: integre ? "#1d63dc" : "rgba(255, 255, 255, 0.85)", fontSize: "0.95rem", mb: 1.5 }}>
-        Contact
-      </Typography>
+      {!fondPartage && (
+        <Typography sx={{ color: integre ? "#1d63dc" : "rgba(255, 255, 255, 0.85)", fontSize: "0.95rem", mb: 1.5 }}>
+          Contact
+        </Typography>
+      )}
       <Typography id="cta-titre" variant="h3" component="h2" sx={{
         fontSize: { xs: "1.75rem", md: "2.4rem" }, fontWeight: 700,
         maxWidth: 720, mx: "auto", mb: 2,
       }}>
         {titre} {motCle}
       </Typography>
-      <Typography sx={{ color: integre ? "#475569" : "rgba(255, 255, 255, 0.88)", maxWidth: 650, mx: "auto", mb: 4 }}>
+      <Typography sx={{ color: fondPartage ? "#334155" : integre ? "#475569" : "rgba(255, 255, 255, 0.88)", maxWidth: 650, mx: "auto", mb: 4 }}>
         {description}
       </Typography>
 
@@ -60,7 +65,7 @@ export default function CtaBanner({
         color="secondary"
         size="large"
         endIcon={<ArrowForwardIcon />}
-        sx={{ fontWeight: 700, bgcolor: "#f5b800", color: "#030e29", "&:hover": { bgcolor: "#ffca28" } }}
+        sx={{ fontWeight: 700, bgcolor: "#f5b800", color: fondPartage ? "#0f172a" : "#030e29", "&:hover": { bgcolor: "#ffca28" } }}
       >
         {CTA_DEVIS_LABEL}
       </Button>
@@ -72,9 +77,10 @@ export default function CtaBanner({
         size="large"
         startIcon={<WhatsAppIcon />}
         sx={{
-          color: integre ? "#0f172a" : "#fff",
-          borderColor: integre ? "#0f172a" : "rgba(255, 255, 255, 0.75)",
-          "&:hover": { borderColor: integre ? "#0f172a" : "#fff", bgcolor: integre ? "#f8fafc" : "rgba(255, 255, 255, 0.1)" },
+          color: integre || fondPartage ? "#0f172a" : "#fff",
+          ...(fondPartage && { borderWidth: "1.5px", fontWeight: 700 }),
+          borderColor: integre || fondPartage ? "#0f172a" : "rgba(255, 255, 255, 0.75)",
+          "&:hover": { borderColor: integre || fondPartage ? "#0f172a" : "#fff", bgcolor: integre || fondPartage ? "#f8fafc" : "rgba(255, 255, 255, 0.1)" },
         }}
       >
         WhatsApp

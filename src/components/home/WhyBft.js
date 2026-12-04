@@ -12,17 +12,6 @@ import { useAvantages } from "@/hooks/useSiteSettings";
 export default function WhyBft({ afficherTitre = true }) {
   const { donnees: avantages } = useAvantages();
 
-  const fond = afficherTitre
-    ? `
-          radial-gradient(circle at 85% 10%, rgba(29, 99, 220, 0.3), transparent 45%),
-          radial-gradient(circle at 10% 95%, rgba(245, 184, 0, 0.1), transparent 40%),
-          ${BFT_COLORS.navy}
-        `
-    : `
-          radial-gradient(circle at 10% 95%, rgba(245, 184, 0, 0.1), transparent 40%),
-          ${BFT_COLORS.navy}
-        `;
-
   const cartes = (
     <Box
       component="section"
@@ -30,31 +19,51 @@ export default function WhyBft({ afficherTitre = true }) {
         ? { "aria-labelledby": "avantages-titre" }
         : { "aria-labelledby": "page-titre" })}
       sx={{
-        color: "#fff",
-        pt: afficherTitre ? { xs: 8, md: 11 } : { xs: 1, md: 2 },
-        pb: { xs: 8, md: 11 },
-        background: fond,
+        color: afficherTitre ? "#0f172a" : "#fff",
+        ...(afficherTitre
+          ? {
+              py: { xs: 5, md: 6 },
+              boxSizing: "border-box",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+            }
+          : { pt: { xs: 1, md: 2 }, pb: { xs: 8, md: 11 } }),
+        background: afficherTitre ? "transparent" : `
+          radial-gradient(circle at 10% 95%, rgba(245, 184, 0, 0.1), transparent 40%),
+          ${BFT_COLORS.navy}
+        `,
       }}
     >
-      <Container maxWidth="lg">
+      <Container maxWidth={afficherTitre ? "xl" : "lg"}>
         {afficherTitre && (
-          <SectionTitle
-            sombre
-            id="avantages-titre"
-            surtitre={avantages.surtitre}
-            titre={
-              <>
-                {avantages.titre}{" "}
-                <span style={{ color: BFT_COLORS.gold }}>{avantages.motCle}</span>
-                {avantages.finTitre && <>{" "}{avantages.finTitre}</>}
-              </>
-            }
-            description={avantages.description}
-          />
+          <Box sx={{
+            "& > div": { mb: { xs: 3, md: 4 } },
+            "& > div > div, & > div > p": { mt: 1.5 },
+            "& > div > h2": { color: "#0f172a", fontWeight: 800 },
+            "& > div > p": { color: "#334155" },
+          }}>
+            <SectionTitle
+              id="avantages-titre"
+              titre={
+                <>
+                  {avantages.titre}{" "}
+                  <span style={{ color: "#1d63dc" }}>{avantages.motCle}</span>
+                  {avantages.finTitre && <>{" "}{avantages.finTitre}</>}
+                </>
+              }
+              description={avantages.description}
+            />
+          </Box>
         )}
 
         <Box
-          sx={{
+          sx={afficherTitre ? {
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
+            gap: 2.5,
+            alignItems: "stretch",
+          } : {
             display: "flex",
             flexWrap: "wrap",
             justifyContent: "center",
@@ -65,9 +74,16 @@ export default function WhyBft({ afficherTitre = true }) {
             <Box
               key={avantage.id}
               sx={{
-                ...glassSx,
-                p: 3.5,
-                width: {
+                ...(afficherTitre ? {
+                  bgcolor: "rgba(255, 255, 255, 0.72)",
+                  backdropFilter: "blur(8px)",
+                  border: "1px solid #dbeafe",
+                  borderRadius: 4,
+                } : glassSx),
+                p: afficherTitre ? { xs: 2.5, md: 3 } : 3.5,
+                minWidth: 0,
+                overflowWrap: "anywhere",
+                width: afficherTitre ? "auto" : {
                   xs: "100%",
                   sm: "calc(50% - 12px)",
                   md: "calc(33.333% - 16px)",
@@ -83,12 +99,12 @@ export default function WhyBft({ afficherTitre = true }) {
                 sx={{
                   width: 52,
                   height: 52,
-                  borderRadius: 3,
+                  borderRadius: afficherTitre ? "50%" : 3,
                   display: "grid",
                   placeItems: "center",
-                  bgcolor: "rgba(245, 184, 0, 0.15)",
-                  color: BFT_COLORS.gold,
-                  mb: 2.5,
+                  bgcolor: afficherTitre ? "#fef3c7" : "rgba(245, 184, 0, 0.15)",
+                  color: afficherTitre ? "#0f172a" : BFT_COLORS.gold,
+                  mb: afficherTitre ? 1.5 : 2.5,
                 }}
               >
                 <DynamicIcon name={avantage.icone} />
@@ -97,7 +113,7 @@ export default function WhyBft({ afficherTitre = true }) {
                 {avantage.titre}
               </Typography>
               {avantage.description && (
-                <Typography sx={{ mt: 1, color: "rgba(255, 255, 255, 0.82)", whiteSpace: "pre-wrap" }}>
+                <Typography sx={{ mt: 1, color: afficherTitre ? "#334155" : "rgba(255, 255, 255, 0.82)", whiteSpace: "pre-wrap" }}>
                   {avantage.description}
                 </Typography>
               )}

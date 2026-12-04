@@ -27,7 +27,11 @@ export default function Hero() {
         position: "relative",
         overflow: "hidden",
         color: "#fff",
-        py: { xs: 8, md: 13 },
+        py: { xs: 4, md: 5 },
+        minHeight: { md: "calc(100vh - 80px)" },
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "center",
         background: `
           radial-gradient(circle at 12% 18%, rgba(29, 99, 220, 0.38), transparent 45%),
           radial-gradient(circle at 88% 85%, rgba(245, 184, 0, 0.14), transparent 40%),
@@ -40,7 +44,7 @@ export default function Hero() {
           sx={{
             display: "grid",
             gridTemplateColumns: { xs: "1fr", md: "1.3fr 1fr" },
-            gap: { xs: 6, md: 8 },
+            gap: { xs: 4, md: 6 },
             alignItems: "center",
           }}
         >
@@ -50,7 +54,7 @@ export default function Hero() {
               label={accueil.badge}
               variant="outlined"
               sx={{
-                mb: 3,
+                mb: 2,
                 color: BFT_COLORS.gold,
                 borderColor: "rgba(245, 184, 0, 0.5)",
                 fontWeight: 600,
@@ -64,7 +68,7 @@ export default function Hero() {
               id="hero-titre"
               variant="h1"
               component="h1"
-              sx={{ fontSize: { xs: "2.3rem", sm: "3rem", md: "3.6rem" }, mb: 2.5 }}
+              sx={{ fontSize: { xs: "2rem", md: "2.75rem" }, lineHeight: 1.15, mb: 2 }}
             >
               {accueil.titre}{" "}
               <Box component="span" sx={{ color: BFT_COLORS.gold }}>
@@ -75,15 +79,15 @@ export default function Hero() {
             <Typography
               sx={{
                 color: "rgba(255, 255, 255, 0.8)",
-                fontSize: { xs: "1.05rem", md: "1.2rem" },
+                fontSize: "0.98rem",
                 maxWidth: 560,
-                mb: 4,
+                mb: 3,
               }}
             >
               {accueil.sousTitre}
             </Typography>
 
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 4 }}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2.5 }}>
               <Button
                 component={Link}
                 href={ROUTES.contact}
@@ -126,7 +130,7 @@ export default function Hero() {
           </Box>
 
           {/* Carte "engagements" en glassmorphism */}
-          <Box sx={{ ...glassSx, p: { xs: 3, md: 4 } }}>
+          <Box sx={{ ...glassSx, p: { xs: 2.5, md: 3 } }}>
             <Typography
               variant="overline"
               sx={{ color: BFT_COLORS.gold, fontWeight: 700, letterSpacing: "0.12em" }}
@@ -139,7 +143,7 @@ export default function Hero() {
                 mt: 2,
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
-                gap: 2,
+                gap: 1.5,
               }}
             >
               {accueil.valeurs.map((valeur, index) => valeur && (
