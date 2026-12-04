@@ -583,7 +583,7 @@ function ListePrestations({ groupes }) {
   ));
 }
 
-export default function ServiceDetail({ service, index = 0 }) {
+export default function ServiceDetail({ service, index = 0, largeurOrdinateur = "84%" }) {
   const inverser = index % 2 === 1;
   const { prestations, sousCategories } = normaliserService(service);
   const groupes = [{ titre: "", prestations }, ...sousCategories];
@@ -599,7 +599,7 @@ export default function ServiceDetail({ service, index = 0 }) {
       aria-labelledby={`${service.id}-titre`}
       elevation={0}
       sx={{
-        width: { xs: "100%", md: "72%" },
+        width: { xs: "100%", md: largeurOrdinateur },
         alignSelf: { xs: "stretch", md: inverser ? "flex-end" : "flex-start" },
         minWidth: 0,
         display: "grid",
@@ -677,7 +677,9 @@ export default function ServiceDetail({ service, index = 0 }) {
           </Typography>
         )}
         {service.objectif && (
-          <Typography sx={{ color: "#475569", fontSize: "0.9rem", mb: 2 }}>
+          <Typography sx={{ color: "#334155",
+            fontSize: { xs: "0.92rem", md: "0.98rem" },
+            fontWeight: 500, lineHeight: 1.65, mb: 2.5 }}>
             {service.objectif}
           </Typography>
         )}

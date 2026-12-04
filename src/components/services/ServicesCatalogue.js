@@ -148,7 +148,7 @@ export default function ServicesCatalogue() {
               alignItems: "stretch",
             }}>
               {services.map((service, index) => (
-                <ServiceDetail key={service.id} service={service} index={index} />
+                <ServiceDetail key={service.id} service={service} index={index} largeurOrdinateur="84%" />
               ))}
             </Box>
           </Container>
