@@ -14,50 +14,35 @@ import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import QuoteForm from "@/components/devis/QuoteForm";
-import { BFT_COLORS } from "@/themes/theme";
 import useSiteSettings from "@/hooks/useSiteSettings";
 
-// Lit ?service=... dans l'URL (ex. /contact?service=securisation)
-// pour présélectionner l'offre dans le formulaire.
 function FormulaireAvecOffre() {
   const searchParams = useSearchParams();
-  const serviceId = searchParams.get("service") ?? "";
-  return <QuoteForm serviceId={serviceId} variant="light" />;
+  return <QuoteForm serviceId={searchParams.get("service") ?? ""} variant="light" />;
 }
 
-function LigneContact({ icone, label, href, externe = false }) {
+function CarteContact({ icone, titre, description, label, href, couleur, fond, externe = false }) {
   return (
-    <MuiLink
-      href={href}
-      target={externe ? "_blank" : undefined}
-      rel={externe ? "noopener noreferrer" : undefined}
-      underline="none"
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        color: "#fff",
-        "&:hover .pastille": { bgcolor: BFT_COLORS.gold, color: BFT_COLORS.navy },
-      }}
-    >
-      <Box
-        className="pastille"
-        sx={{
-          width: 44,
-          height: 44,
-          borderRadius: "50%",
-          display: "grid",
-          placeItems: "center",
-          bgcolor: "rgba(245, 184, 0, 0.15)",
-          color: BFT_COLORS.gold,
-          transition: "background-color 0.2s, color 0.2s",
-          flexShrink: 0,
-        }}
-      >
+    <Paper component="article" elevation={0} sx={{
+      display: "flex", alignItems: "flex-start", gap: 2, p: 2.5,
+      bgcolor: "#ffffff", borderRadius: 3.5, boxShadow: "0 6px 20px rgba(15, 23, 42, 0.04)",
+    }}>
+      <Box aria-hidden="true" sx={{
+        width: 48, height: 48, borderRadius: "12px", flexShrink: 0,
+        display: "grid", placeItems: "center", color: couleur, bgcolor: fond,
+      }}>
         {icone}
       </Box>
-      <Typography sx={{ fontWeight: 500, wordBreak: "break-word" }}>{label}</Typography>
-    </MuiLink>
+      <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+        <Typography component="h3" sx={{ color: "#0f172a", fontWeight: 800 }}>{titre}</Typography>
+        {description && <Typography sx={{ color: "#475569", mt: 0.5 }}>{description}</Typography>}
+        <MuiLink href={href} target={externe ? "_blank" : undefined}
+          rel={externe ? "noopener noreferrer" : undefined}
+          underline="always" sx={{ display: "inline-block", mt: 0.5, fontWeight: 700 }}>
+          {label}
+        </MuiLink>
+      </Box>
+    </Paper>
   );
 }
 
@@ -65,83 +50,57 @@ export default function ContactSection() {
   const { general, liens } = useSiteSettings();
 
   return (
-    <Box
-      component="section"
-      aria-label="Coordonnées et formulaire de devis"
-      sx={{ bgcolor: BFT_COLORS.light, py: { xs: 6, md: 9 } }}
-    >
-      <Container maxWidth="lg">
-        <Paper
-          sx={{
-            overflow: "hidden",
-            borderRadius: 5,
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "5fr 7fr" },
-            boxShadow: "0 12px 40px rgba(3, 14, 41, 0.12)",
-          }}
-        >
-          {/* Colonne coordonnées */}
-          <Box
-            sx={{
-              color: "#fff",
-              p: { xs: 4, md: 5 },
-              background: `
-                radial-gradient(circle at 0% 0%, rgba(29, 99, 220, 0.45), transparent 55%),
-                ${BFT_COLORS.navy}
-              `,
-            }}
-          >
-            <Typography variant="h5" component="h2" sx={{ mb: 1.5 }}>
-              Une question ? <span style={{ color: BFT_COLORS.gold }}>Écrivez-nous.</span>
-            </Typography>
-            <Typography sx={{ color: "rgba(255, 255, 255, 0.75)", mb: 4 }}>
-              Joignez-nous directement par WhatsApp, téléphone ou email, ou remplissez le
-              formulaire : nous vous répondons rapidement.
-            </Typography>
-
-            <Stack spacing={2.5}>
-              <LigneContact
-                icone={<WhatsAppIcon />}
-                label={`WhatsApp : ${general.whatsapp}`}
-                href={liens.whatsappLien}
-                externe
-              />
-              <LigneContact
-                icone={<PhoneOutlinedIcon />}
-                label={general.telephone}
-                href={liens.telephoneLien}
-              />
-              <LigneContact
-                icone={<EmailOutlinedIcon />}
-                label={general.email}
-                href={liens.emailLien}
-              />
-              {general.adresse && (
-                <LigneContact
-                  icone={<PlaceOutlinedIcon />}
-                  label={general.adresse}
-                  href={liens.adresseLien}
-                  externe
-                />
-              )}
-            </Stack>
-          </Box>
-
-          {/* Colonne formulaire */}
-          <Box sx={{ p: { xs: 3, md: 5 } }}>
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5 }}>
+    <Box component="section" aria-labelledby="devis-titre" sx={{
+      background: "linear-gradient(180deg, #f4f8fe 0%, #eaf2fc 100%)", py: { xs: 4, md: 6 },
+    }}>
+      <Container maxWidth="xl" disableGutters sx={{ px: { xs: 2, md: 5 } }}>
+        <Box sx={{
+          display: "grid", gap: { xs: 4, md: 5 }, alignItems: "start",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 52fr) minmax(0, 48fr)" },
+        }}>
+          <Paper elevation={0} sx={{
+            bgcolor: "#ffffff", borderRadius: 4, boxShadow: "0 12px 35px rgba(15, 23, 42, 0.06)",
+            p: { xs: 3, md: 4.5 },
+          }}>
+            <Typography id="devis-titre" component="h1" sx={{
+              color: "#0f172a", fontSize: { xs: "1.5rem", md: "1.85rem" }, fontWeight: 800,
+            }}>
               Demander un devis
             </Typography>
-            <Typography color="text.secondary" sx={{ mb: 3 }}>
-              Gratuit et sans engagement.
+            <Typography sx={{ color: "#475569", mt: 1, mb: 3 }}>
+              Gratuit et sans engagement — décrivez votre besoin et nous revenons vers vous rapidement.
             </Typography>
-
-            {/* Suspense requis : useSearchParams est lu à l'exécution */}
             <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
               <FormulaireAvecOffre />
             </Suspense>
+          </Paper>
+
+          <Box>
+            <Typography component="h2" sx={{
+              color: "#0f172a", fontSize: { xs: "1.4rem", md: "1.75rem" }, fontWeight: 800, mb: 1,
+            }}>
+              Autres moyens de nous contacter
+            </Typography>
+            <Typography sx={{ color: "#475569", mb: 3 }}>
+              Vous préférez un échange direct ? Voici les différents moyens de joindre notre équipe.
+            </Typography>
+            <Stack spacing={2.5}>
+              <CarteContact icone={<WhatsAppIcon />} couleur="#16a34a" fond="#dcfce7"
+                titre="Discuter sur WhatsApp" description="Échangez directement avec notre équipe."
+                label={general.whatsapp} href={liens.whatsappLien} externe />
+              <CarteContact icone={<EmailOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"
+                titre="Envoyer un email à notre équipe" description="Envoyez-nous les détails de votre projet par email."
+                label={general.email} href={liens.emailLien} />
+              <CarteContact icone={<PhoneOutlinedIcon />} couleur="#f5b800" fond="#fef3c7"
+                titre="Appel direct & Temps de réponse" description="Nous répondons sous 24 heures ouvrées."
+                label={general.telephone} href={liens.telephoneLien} />
+              {general.adresse && (
+                <CarteContact icone={<PlaceOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"
+                  titre="Adresse" label={general.adresse} href={liens.adresseLien} externe />
+              )}
+            </Stack>
           </Box>
-        </Paper>
+        </Box>
       </Container>
     </Box>
   );

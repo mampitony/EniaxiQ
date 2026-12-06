@@ -1,4 +1,3 @@
-import PageHeader from "@/components/common/PageHeader";
 import ContactSection from "@/components/contact/ContactSection";
 
 export const metadata = {
@@ -8,15 +7,5 @@ export const metadata = {
 };
 
 export default function ContactPage() {
-  return (
-    <>
-      <PageHeader
-        surtitre="Contact"
-        titre="Parlons de votre"
-        motCle="projet"
-        description="Décrivez-nous votre besoin : nous revenons vers vous avec une proposition adaptée à votre entreprise."
-      />
-      <ContactSection />
-    </>
-  );
+  return <ContactSection />;
 }

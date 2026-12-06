@@ -33,7 +33,8 @@ export default function CtaBanner({
         width: "100%",
         boxSizing: "border-box",
         borderRadius: 0,
-        py: integre ? 0 : fondPartage ? { xs: 4, md: 5 } : { xs: 7, md: 9 },
+        py: integre || fondPartage ? 0 : { xs: 7, md: 9 },
+        mt: fondPartage ? 2 : undefined,
         px: integre ? 0 : 2,
         textAlign: "center",
         color: integre || fondPartage ? "#0f172a" : "#ffffff",
@@ -48,12 +49,12 @@ export default function CtaBanner({
         </Typography>
       )}
       <Typography id="cta-titre" variant="h3" component="h2" sx={{
-        fontSize: { xs: "1.75rem", md: "2.4rem" }, fontWeight: 700,
-        maxWidth: 720, mx: "auto", mb: 2,
+        fontSize: fondPartage ? { xs: "1.5rem", md: "1.95rem" } : { xs: "1.75rem", md: "2.4rem" }, fontWeight: 700,
+        maxWidth: 720, mx: "auto", mb: fondPartage ? 0.8 : 2,
       }}>
         {titre} {motCle}
       </Typography>
-      <Typography sx={{ color: fondPartage ? "#334155" : integre ? "#475569" : "rgba(255, 255, 255, 0.88)", maxWidth: 650, mx: "auto", mb: 4 }}>
+      <Typography sx={{ color: fondPartage ? "#334155" : integre ? "#475569" : "rgba(255, 255, 255, 0.88)", maxWidth: 650, mx: "auto", mb: fondPartage ? 1.8 : 4 }}>
         {description}
       </Typography>
 

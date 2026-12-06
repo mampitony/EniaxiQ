@@ -11,11 +11,11 @@ export default function WhyBft({ afficherTitre = true }) {
   const { donnees: avantages } = useAvantages();
 
   return (
-    <Box component="section" aria-labelledby="avantages-titre" sx={{ color: "#0f172a" }}>
+    <Box component="section" aria-labelledby="avantages-titre" sx={{ color: "#0f172a", width: "100%" }}>
       <Container
         maxWidth="xl"
         disableGutters={!afficherTitre}
-        sx={afficherTitre ? { py: { xs: 5, md: 6 } } : {
+        sx={afficherTitre ? undefined : {
           px: { xs: 2, md: 6 },
           py: { xs: 6, md: 9 },
           display: "grid",
@@ -26,9 +26,9 @@ export default function WhyBft({ afficherTitre = true }) {
       >
         {afficherTitre ? (
           <Box sx={{
-            "& > div": { mb: { xs: 3, md: 4 } },
+            "& > div": { mb: 1.8 },
             "& > div > div, & > div > p": { mt: 1.5 },
-            "& > div > h2": { color: "#0f172a", fontWeight: 800 },
+            "& > div > h2": { color: "#0f172a", fontWeight: 800, fontSize: { xs: "1.75rem", md: "2.2rem" }, mb: 1 },
             "& > div > p": { color: "#334155" },
           }}>
             <SectionTitle
@@ -84,10 +84,10 @@ export default function WhyBft({ afficherTitre = true }) {
               sx={{
                 bgcolor: afficherTitre ? "rgba(255, 255, 255, 0.82)" : "rgba(255, 255, 255, 0.85)",
                 backdropFilter: "blur(10px)",
-                border: afficherTitre ? "1px solid rgba(255, 255, 255, 0.9)" : "1px solid #93c5fd",
+                border: afficherTitre ? "1px solid rgba(255, 255, 255, 0.9)" : "1.5px solid #93c5fd",
                 borderRadius: 4,
                 boxShadow: afficherTitre ? undefined : "0 8px 24px rgba(15, 23, 42, 0.04)",
-                p: afficherTitre ? { xs: 2.5, md: 3 } : 3.5,
+                p: afficherTitre ? 2 : 3.5,
                 minWidth: 0,
                 overflowWrap: "anywhere",
                 transition: "transform 0.25s, border-color 0.25s",
@@ -101,14 +101,14 @@ export default function WhyBft({ afficherTitre = true }) {
             >
               <Box
                 sx={{
-                  width: afficherTitre ? 52 : 48,
-                  height: afficherTitre ? 52 : 48,
+                  width: afficherTitre ? 40 : 48,
+                  height: afficherTitre ? 40 : 48,
                   borderRadius: afficherTitre ? "50%" : "10px",
                   display: "grid",
                   placeItems: "center",
                   bgcolor: afficherTitre ? "#fef3c7" : "#fde68a",
                   color: "#0f172a",
-                  mb: afficherTitre ? 1.5 : 0,
+                  mb: afficherTitre ? 1.2 : 0,
                 }}
               >
                 <DynamicIcon name={avantage.icone} />
