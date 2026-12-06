@@ -86,6 +86,7 @@ const champsSombresSx = {
  *  - onSuccess : callback appelé après un envoi réussi
  */
 export default function QuoteForm({
+  compact = false,
   serviceId = "",
   declencheur = 0,
   variant = "light",
@@ -187,10 +188,11 @@ export default function QuoteForm({
         sx={{
           display: "grid",
           gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          gap: 2,
+          gap: compact ? 1.2 : 2,
         }}
       >
         <TextField
+          size={compact ? "small" : undefined}
           label="Nom complet"
           value={valeurs.nom}
           onChange={gererChangement("nom")}
@@ -202,6 +204,7 @@ export default function QuoteForm({
           slotProps={{ htmlInput: { maxLength: 100 } }}
         />
         <TextField
+          size={compact ? "small" : undefined}
           label="Entreprise"
           value={valeurs.entreprise}
           onChange={gererChangement("entreprise")}
@@ -210,6 +213,7 @@ export default function QuoteForm({
           slotProps={{ htmlInput: { maxLength: 150 } }}
         />
         <TextField
+          size={compact ? "small" : undefined}
           label="Email professionnel"
           type="email"
           value={valeurs.email}
@@ -222,6 +226,7 @@ export default function QuoteForm({
           slotProps={{ htmlInput: { maxLength: 150 } }}
         />
         <TextField
+          size={compact ? "small" : undefined}
           label="Téléphone / WhatsApp"
           type="tel"
           value={valeurs.telephone}
@@ -234,6 +239,7 @@ export default function QuoteForm({
         />
 
         <TextField
+          size={compact ? "small" : undefined}
           select
           label="Offre concernée"
           value={valeurSelect}
@@ -256,6 +262,7 @@ export default function QuoteForm({
         </TextField>
 
         <TextField
+          size={compact ? "small" : undefined}
           label="Votre besoin"
           value={valeurs.message}
           onChange={gererChangement("message")}
@@ -263,7 +270,8 @@ export default function QuoteForm({
           helperText={erreurs.message}
           required
           multiline
-          minRows={4}
+          rows={compact ? 2 : undefined}
+          minRows={compact ? undefined : 4}
           sx={{ gridColumn: { sm: "1 / -1" }, ...(sxChamp ?? {}) }}
           slotProps={{ htmlInput: { maxLength: 2000 } }}
         />
@@ -301,7 +309,7 @@ export default function QuoteForm({
         startIcon={
           envoiEnCours ? <CircularProgress size={20} color="inherit" /> : <SendIcon />
         }
-        sx={{ mt: 2.5, fontWeight: 700, width: { xs: "100%", sm: "auto" } }}
+        sx={{ mt: compact ? 1.5 : 2.5, fontWeight: 700, width: { xs: "100%", sm: "auto" } }}
       >
         {envoiEnCours ? "Envoi en cours…" : "Envoyer ma demande"}
       </Button>

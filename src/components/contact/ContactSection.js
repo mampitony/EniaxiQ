@@ -18,13 +18,13 @@ import useSiteSettings from "@/hooks/useSiteSettings";
 
 function FormulaireAvecOffre() {
   const searchParams = useSearchParams();
-  return <QuoteForm serviceId={searchParams.get("service") ?? ""} variant="light" />;
+  return <QuoteForm serviceId={searchParams.get("service") ?? ""} variant="light" compact />;
 }
 
 function CarteContact({ icone, titre, description, label, href, couleur, fond, externe = false }) {
   return (
     <Paper component="article" elevation={0} sx={{
-      display: "flex", alignItems: "flex-start", gap: 2, p: 2.5,
+      display: "flex", alignItems: "flex-start", gap: 2, p: 1.5,
       bgcolor: "#ffffff", borderRadius: 3.5, boxShadow: "0 6px 20px rgba(15, 23, 42, 0.04)",
     }}>
       <Box aria-hidden="true" sx={{
@@ -50,41 +50,39 @@ export default function ContactSection() {
   const { general, liens } = useSiteSettings();
 
   return (
-    <Box component="section" aria-labelledby="devis-titre" sx={{
-      background: "linear-gradient(180deg, #f4f8fe 0%, #eaf2fc 100%)", py: { xs: 4, md: 6 },
-    }}>
-      <Container maxWidth="xl" disableGutters sx={{ px: { xs: 2, md: 5 } }}>
+    <Box component="section" aria-labelledby="devis-titre">
+      <Container maxWidth="xl" disableGutters>
         <Box sx={{
           display: "grid", gap: { xs: 4, md: 5 }, alignItems: "start",
           gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 52fr) minmax(0, 48fr)" },
         }}>
           <Paper elevation={0} sx={{
             bgcolor: "#ffffff", borderRadius: 4, boxShadow: "0 12px 35px rgba(15, 23, 42, 0.06)",
-            p: { xs: 3, md: 4.5 },
+            p: { xs: 2, md: 2.5 },
           }}>
             <Typography id="devis-titre" component="h1" sx={{
-              color: "#0f172a", fontSize: { xs: "1.5rem", md: "1.85rem" }, fontWeight: 800,
+              color: "#0f172a", fontSize: "1.45rem", fontWeight: 800, mb: 0.5,
             }}>
               Demander un devis
             </Typography>
-            <Typography sx={{ color: "#475569", mt: 1, mb: 3 }}>
+            <Typography sx={{ color: "#475569", mb: 1.5 }}>
               Gratuit et sans engagement — décrivez votre besoin et nous revenons vers vous rapidement.
             </Typography>
-            <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
+            <Suspense fallback={<Skeleton variant="rounded" height={280} />}>
               <FormulaireAvecOffre />
             </Suspense>
           </Paper>
 
           <Box>
             <Typography component="h2" sx={{
-              color: "#0f172a", fontSize: { xs: "1.4rem", md: "1.75rem" }, fontWeight: 800, mb: 1,
+              color: "#0f172a", fontSize: "1.45rem", fontWeight: 800, mb: 0.5,
             }}>
               Autres moyens de nous contacter
             </Typography>
-            <Typography sx={{ color: "#475569", mb: 3 }}>
+            <Typography sx={{ color: "#475569", mb: 1.5 }}>
               Vous préférez un échange direct ? Voici les différents moyens de joindre notre équipe.
             </Typography>
-            <Stack spacing={2.5}>
+            <Stack spacing={1.2}>
               <CarteContact icone={<WhatsAppIcon />} couleur="#16a34a" fond="#dcfce7"
                 titre="Discuter sur WhatsApp" description="Échangez directement avec notre équipe."
                 label={general.whatsapp} href={liens.whatsappLien} externe />
