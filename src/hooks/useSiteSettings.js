@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   ACCUEIL_DEFAUT,
+  CONTACT_PAGE_DOC,
+  DEFAULT_SETTINGS,
   AVANTAGES_DEFAUT,
   MODALITES_DEFAUT,
   construireLiens,
@@ -133,4 +135,8 @@ export function useAvantages() {
 
 export function useModalites() {
   return useDocumentContenu(PARAMETRES_DOCS.MODALITES, MODALITES_DEFAUT);
+}
+
+export function useContactPage() {
+  return useDocumentContenu(CONTACT_PAGE_DOC, DEFAULT_SETTINGS.contactPage);
 }

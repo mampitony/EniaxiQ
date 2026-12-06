@@ -12,7 +12,9 @@ export default function ModalitesSection({ integree = false }) {
     <Box component="section" aria-labelledby="modalites-titre"
       sx={integree ? undefined : { bgcolor: BFT_COLORS.light, py: { xs: 6, md: 9 } }}>
       <Container maxWidth={integree ? false : "lg"} disableGutters={integree}>
-        <SectionTitle id="modalites-titre" titre={donnees.titre} />
+        <Box sx={integree ? { "& > div": { mb: 2.5 } } : undefined}>
+          <SectionTitle id="modalites-titre" titre={donnees.titre} />
+        </Box>
         <Box sx={{
           display: "grid",
           gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" },
@@ -24,7 +26,7 @@ export default function ModalitesSection({ integree = false }) {
               key={index}
               elevation={0}
               sx={{
-                p: 3,
+                p: integree ? { xs: 2, md: 2.5 } : 3,
                 minWidth: 0,
                 overflowWrap: "anywhere",
                 ...(integree ? {

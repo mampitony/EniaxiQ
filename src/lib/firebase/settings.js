@@ -138,6 +138,10 @@ export const AVANTAGES_DEFAUT = {
 };
 
 export const MODALITES_DEFAUT = {
+  ctaSurTitre: "Contact",
+  ctaTitre: "Une offre vous intéresse ? Demandez votre devis.",
+  ctaSousTitre:
+    "Choisissez l'offre qui vous convient et décrivez votre besoin : nous revenons vers vous rapidement avec une proposition adaptée.",
   titre: "Modalités d’accompagnement flexibles",
   mention: "Les prestations sont définies selon le contexte technique, le périmètre convenu et les ressources nécessaires à chaque intervention.",
   cartes: [
@@ -145,6 +149,21 @@ export const MODALITES_DEFAUT = {
     { titre: "Contrat de maintenance", description: "Pour planifier les opérations de maintenance et bénéficier d'un suivi régulier." },
     { titre: "Infogérance", description: "Pour confier à EniaxiQ un périmètre défini de la gestion informatique de votre entreprise." },
   ],
+};
+
+export const CONTACT_PAGE_DOC = "contactPage";
+
+export const DEFAULT_SETTINGS = {
+  contactPage: {
+    autresMoyensTitre: "Autres moyens de nous contacter",
+    autresMoyensSousTitre: "Vous préférez un échange direct ? Voici les différents moyens de joindre notre équipe.",
+    whatsappTitre: "Discuter sur WhatsApp",
+    whatsappDescription: "Échangez directement avec notre équipe.",
+    emailTitre: "Envoyer un email à notre équipe",
+    emailDescription: "Envoyez-nous les détails de votre projet par email.",
+    appelTitre: "Appel direct & Temps de réponse",
+    appelDescription: "Nous répondons sous 24 heures ouvrées.",
+  },
 };
 
 export const ICONES_AVANTAGES = ["Verified", "Groups", "Tune", "Shield", "Handshake"];
@@ -183,6 +202,8 @@ function normaliserContenu(donnees, defaut) {
     };
   }
 
+  if (defaut === DEFAULT_SETTINGS.contactPage) return textes;
+
   const liste = Array.isArray(donnees?.liste) ? donnees.liste : defaut.liste;
   return {
     ...textes,
@@ -218,12 +239,13 @@ export function observerContenu(id, defaut, publier, signalerErreur) {
   );
 }
 
-export async function enregistrerContenu(accueil, avantages, modalites) {
+export async function enregistrerContenu(accueil, avantages, modalites, contactPage) {
   const lot = writeBatch(db);
   const documents = [
     [PARAMETRES_DOCS.ACCUEIL, accueil, ACCUEIL_DEFAUT],
     [PARAMETRES_DOCS.AVANTAGES, avantages, AVANTAGES_DEFAUT],
     [PARAMETRES_DOCS.MODALITES, modalites, MODALITES_DEFAUT],
+    [CONTACT_PAGE_DOC, contactPage, DEFAULT_SETTINGS.contactPage],
   ];
 
   for (const [id, donnees, defaut] of documents) {

@@ -9,7 +9,7 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useAccueil, useAvantages, useModalites } from "@/hooks/useSiteSettings";
+import { useAccueil, useAvantages, useContactPage, useModalites } from "@/hooks/useSiteSettings";
 import {
   ACCUEIL_DEFAUT,
   AVANTAGES_DEFAUT,
@@ -66,22 +66,24 @@ export default function ContenuEditor() {
   const accueilSite = useAccueil();
   const avantagesSite = useAvantages();
   const modalitesSite = useModalites();
+  const contactPageSite = useContactPage();
   const [brouillon, setBrouillon] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState(null);
 
-  const { accueil, avantages, modalites } = brouillon ?? {
+  const { accueil, avantages, modalites, contactPage } = brouillon ?? {
     accueil: accueilSite.donnees,
     avantages: avantagesSite.donnees,
     modalites: modalitesSite.donnees,
+    contactPage: contactPageSite.donnees,
   };
-  const erreurLecture = accueilSite.error || avantagesSite.error || modalitesSite.error;
-  const chargement = accueilSite.loading || avantagesSite.loading || modalitesSite.loading;
+  const erreurLecture = accueilSite.error || avantagesSite.error || modalitesSite.error || contactPageSite.error;
+  const chargement = accueilSite.loading || avantagesSite.loading || modalitesSite.loading || contactPageSite.loading;
 
   function modifier(section, cle, valeur) {
     setMessage(null);
     setBrouillon((precedent) => {
-      const courant = precedent ?? { accueil, avantages, modalites };
+      const courant = precedent ?? { accueil, avantages, modalites, contactPage };
       return { ...courant, [section]: { ...courant[section], [cle]: valeur } };
     });
   }
@@ -107,7 +109,7 @@ export default function ContenuEditor() {
       accueil.titre, accueil.boutonDevis, accueil.boutonServices, avantages.titre,
       accueil.servicesTitre,
       ...avantages.liste.map(({ titre }) => titre),
-      modalites.titre, modalites.mention,
+      modalites.titre, modalites.mention, modalites.ctaTitre,
       ...modalites.cartes.flatMap(({ titre, description }) => [titre, description]),
     ];
 
@@ -119,7 +121,7 @@ export default function ContenuEditor() {
     setEnCours(true);
     setMessage(null);
     try {
-      await enregistrerContenu(accueil, avantages, modalites);
+      await enregistrerContenu(accueil, avantages, modalites, contactPage);
       setBrouillon(null);
       setMessage({ severity: "success", texte: "Le contenu du site a été enregistré." });
     } catch (erreur) {
@@ -160,6 +162,7 @@ export default function ContenuEditor() {
                 },
                 avantages: AVANTAGES_DEFAUT,
                 modalites,
+                contactPage,
               });
             }}>
             Charger les textes EniaxiQ pour l’accueil et l’approche
@@ -268,7 +271,7 @@ export default function ContenuEditor() {
             </Paper>
             <Paper sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack spacing={2}>
-                <Typography component="h2" variant="h6">Modalités d’accompagnement</Typography>
+                <Typography component="h2" variant="h6">Page Nos Services — Modalités &amp; Appel à l’action</Typography>
                 <ChampTexte label="Titre du bloc" value={modalites.titre}
                   onChange={(texte) => modifier("modalites", "titre", texte)} />
                 {modalites.cartes.map((carte, index) => (
@@ -284,6 +287,33 @@ export default function ContenuEditor() {
                 ))}
                 <ChampTexte label="Mention sous les cartes" value={modalites.mention} multiline
                   onChange={(texte) => modifier("modalites", "mention", texte)} />
+                <ChampTexte label="Sur-titre du bloc devis" value={modalites.ctaSurTitre} required={false}
+                  onChange={(texte) => modifier("modalites", "ctaSurTitre", texte)} />
+                <ChampTexte label="Titre du bloc devis" value={modalites.ctaTitre}
+                  onChange={(texte) => modifier("modalites", "ctaTitre", texte)} />
+                <ChampTexte label="Sous-titre du bloc devis" value={modalites.ctaSousTitre} multiline required={false}
+                  onChange={(texte) => modifier("modalites", "ctaSousTitre", texte)} />
+              </Stack>
+            </Paper>
+            <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack spacing={2}>
+                <Typography component="h2" variant="h6">Page Contact — Autres moyens de nous contacter</Typography>
+                <ChampTexte label="Titre de la colonne" value={contactPage.autresMoyensTitre} required={false}
+                  onChange={(texte) => modifier("contactPage", "autresMoyensTitre", texte)} />
+                <ChampTexte label="Sous-titre de la colonne" value={contactPage.autresMoyensSousTitre} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "autresMoyensSousTitre", texte)} />
+                <ChampTexte label="Titre WhatsApp" value={contactPage.whatsappTitre} required={false}
+                  onChange={(texte) => modifier("contactPage", "whatsappTitre", texte)} />
+                <ChampTexte label="Description WhatsApp" value={contactPage.whatsappDescription} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "whatsappDescription", texte)} />
+                <ChampTexte label="Titre email" value={contactPage.emailTitre} required={false}
+                  onChange={(texte) => modifier("contactPage", "emailTitre", texte)} />
+                <ChampTexte label="Description email" value={contactPage.emailDescription} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "emailDescription", texte)} />
+                <ChampTexte label="Titre téléphone" value={contactPage.appelTitre} required={false}
+                  onChange={(texte) => modifier("contactPage", "appelTitre", texte)} />
+                <ChampTexte label="Description téléphone" value={contactPage.appelDescription} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "appelDescription", texte)} />
               </Stack>
             </Paper>
             <Stack direction="row" spacing={2}>

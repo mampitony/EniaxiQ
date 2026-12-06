@@ -14,7 +14,7 @@ import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import QuoteForm from "@/components/devis/QuoteForm";
-import useSiteSettings from "@/hooks/useSiteSettings";
+import useSiteSettings, { useContactPage } from "@/hooks/useSiteSettings";
 
 function FormulaireAvecOffre() {
   const searchParams = useSearchParams();
@@ -48,6 +48,7 @@ function CarteContact({ icone, titre, description, label, href, couleur, fond, e
 
 export default function ContactSection() {
   const { general, liens } = useSiteSettings();
+  const { donnees: contactPage } = useContactPage();
 
   return (
     <Box component="section" aria-labelledby="devis-titre">
@@ -77,20 +78,20 @@ export default function ContactSection() {
             <Typography component="h2" sx={{
               color: "#0f172a", fontSize: "1.45rem", fontWeight: 800, mb: 0.5,
             }}>
-              Autres moyens de nous contacter
+              {contactPage.autresMoyensTitre}
             </Typography>
             <Typography sx={{ color: "#475569", mb: 1.5 }}>
-              Vous préférez un échange direct ? Voici les différents moyens de joindre notre équipe.
+              {contactPage.autresMoyensSousTitre}
             </Typography>
             <Stack spacing={1.2}>
               <CarteContact icone={<WhatsAppIcon />} couleur="#16a34a" fond="#dcfce7"
-                titre="Discuter sur WhatsApp" description="Échangez directement avec notre équipe."
+                titre={contactPage.whatsappTitre} description={contactPage.whatsappDescription}
                 label={general.whatsapp} href={liens.whatsappLien} externe />
               <CarteContact icone={<EmailOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"
-                titre="Envoyer un email à notre équipe" description="Envoyez-nous les détails de votre projet par email."
+                titre={contactPage.emailTitre} description={contactPage.emailDescription}
                 label={general.email} href={liens.emailLien} />
               <CarteContact icone={<PhoneOutlinedIcon />} couleur="#f5b800" fond="#fef3c7"
-                titre="Appel direct & Temps de réponse" description="Nous répondons sous 24 heures ouvrées."
+                titre={contactPage.appelTitre} description={contactPage.appelDescription}
                 label={general.telephone} href={liens.telephoneLien} />
               {general.adresse && (
                 <CarteContact icone={<PlaceOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"

@@ -19,6 +19,7 @@ import { CTA_DEVIS_LABEL, ROUTES } from "@/lib/constants";
 export default function CtaBanner({
   integre = false,
   fondPartage = false,
+  surTitre = "Contact",
   titre = "Un projet, une question ?",
   motCle = "Parlons-en.",
   description = "Décrivez-nous votre besoin : nous revenons vers vous rapidement avec une proposition adaptée à votre entreprise.",
@@ -43,9 +44,9 @@ export default function CtaBanner({
           : integre ? "#ffffff" : "linear-gradient(110deg, #06214d 0%, #0b4a8f 50%, #1273a8 100%)",
       }}
     >
-      {!fondPartage && (
+      {!fondPartage && surTitre && (
         <Typography sx={{ color: integre ? "#1d63dc" : "rgba(255, 255, 255, 0.85)", fontSize: "0.95rem", mb: 1.5 }}>
-          Contact
+          {surTitre}
         </Typography>
       )}
       <Typography id="cta-titre" variant="h3" component="h2" sx={{

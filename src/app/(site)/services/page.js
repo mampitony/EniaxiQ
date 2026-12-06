@@ -1,7 +1,7 @@
 import Container from "@mui/material/Container";
 import Divider from "@mui/material/Divider";
 import ModalitesSection from "@/components/services/ModalitesSection";
-import CtaBanner from "@/components/common/CtaBanner";
+import ServicesCtaBanner from "@/components/services/ServicesCtaBanner";
 import Box from "@mui/material/Box";
 import ServicesCatalogue from "@/components/services/ServicesCatalogue";
 
@@ -37,15 +37,11 @@ export default function ServicesPage() {
         <Box sx={{
           bgcolor: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 0,
           boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
-          py: { xs: 4, md: 6 }, px: { xs: 2, md: 5 },
+          py: { xs: 2.5, md: 3 }, px: { xs: 2, md: 5 },
         }}>
           <ModalitesSection integree />
-          <Divider sx={{ my: { xs: 4, md: 5 } }} />
-          <CtaBanner integre
-            titre="Une offre vous intéresse ?"
-            motCle="Demandez votre devis."
-            description="Choisissez l'offre qui vous convient et décrivez votre besoin : nous revenons vers vous rapidement avec une proposition adaptée."
-          />
+          <Divider sx={{ my: { xs: 2.5, md: 3 } }} />
+          <ServicesCtaBanner />
         </Box>
       </Container>
     </Box>
