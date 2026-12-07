@@ -9,7 +9,7 @@ import ServicesCatalogue from "@/components/services/ServicesCatalogue";
 export const metadata = {
   title: "Nos services",
   description:
-    "Support informatique externalisé, administration Microsoft 365 et sécurisation des postes, des identités et de la messagerie : découvrez le catalogue EniaxiQ.",
+    "Support informatique externalisé, administration Microsoft 365 et sécurisation des postes, des identités et de la messagerie : découvrez le catalogue Brothers of Future Tech.",
 };
 
 export default function ServicesPage() {

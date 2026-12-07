@@ -4,11 +4,12 @@ import { AuthProvider } from "@/context/AuthContext";
 
 export const metadata = {
   title: {
-    default: "EniaxiQ | Services IT, Microsoft 365 & Cybersécurité",
-    template: "%s | EniaxiQ",
+    default: "Brothers of Future Tech (BFT) | Services IT, Microsoft 365 & Cybersécurité",
+    template: "%s | Brothers of Future Tech (BFT)",
   },
   description:
-    "EniaxiQ accompagne les entreprises dans la gestion, l’évolution et la sécurisation de leur environnement informatique.",
+    "Brothers of Future Tech accompagne les entreprises dans la gestion, l’évolution et la sécurisation de leur environnement informatique.",
+  icons: { icon: "/icon.png" },
 };
 
 // Layout racine : uniquement <html>, thème et session.
