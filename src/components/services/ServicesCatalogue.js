@@ -9,7 +9,7 @@ import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Skeleton from "@mui/material/Skeleton";
-import DynamicIcon from "@/components/common/DynamicIcon";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import ServiceDetail from "@/components/services/ServiceDetail";
 import useServices from "@/hooks/useServices";
 
@@ -69,7 +69,7 @@ export default function ServicesCatalogue() {
                   component="a"
                   href={`#${s.id}`}
                   clickable
-                  icon={<DynamicIcon name={s.icone} fontSize="small" />}
+                  icon={<CheckCircleRounded fontSize="small" />}
                   label={`Proposition ${s.numero}`}
                   sx={{
                     color: "#0f172a",

@@ -621,19 +621,13 @@ export default function ServiceDetail({ service, index = 0, largeurOrdinateur = 
         minHeight: { xs: 240, md: 0 },
         position: "relative",
         display: "grid",
-        gridTemplateRows: "auto 1fr auto",
+        gridTemplateRows: "1fr auto",
         gap: 1,
         p: 2,
         ...(inverser ? { pl: { md: 4 } } : { pr: { md: 4 } }),
         color: "#fff",
         background: "linear-gradient(135deg, #061b49 0%, #1449a3 100%)",
       }}>
-        <Box aria-hidden="true" sx={{
-          width: 40, height: 40, borderRadius: "50%", display: "grid",
-          placeItems: "center", bgcolor: "rgba(255, 255, 255, 0.18)",
-        }}>
-          <DynamicIcon name={service.icone} fontSize="small" />
-        </Box>
         <Box sx={{ minWidth: 0, display: "grid", placeItems: "center" }}>
           <IllustrationService key={service.ordre} ordre={Number(service.ordre)} icone={service.icone} />
         </Box>
