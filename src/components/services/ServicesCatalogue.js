@@ -12,9 +12,11 @@ import Skeleton from "@mui/material/Skeleton";
 import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import ServiceDetail from "@/components/services/ServiceDetail";
 import useServices from "@/hooks/useServices";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function ServicesCatalogue() {
   const { services, loading, error, recharger } = useServices();
+  const { t } = useLanguage();
 
   // Les services arrivent après le chargement Firestore : une fois affichés,
   // on rejoue le défilement vers l'ancre de l'URL (ex. /services#securisation).
@@ -47,7 +49,7 @@ export default function ServicesCatalogue() {
               },
             }}
           >
-            NOS SERVICES
+            {t("proposition").toUpperCase()}S
           </Typography>
           <Typography
             sx={{
@@ -57,8 +59,7 @@ export default function ServicesCatalogue() {
               mx: "auto",
             }}
           >
-            Support informatique, administration Microsoft 365 et sécurisation de votre
-            environnement : découvrez le détail de chacune de nos propositions.
+            {t("servicesPageIntro")}
           </Typography>
 
           {services.length > 0 && (
@@ -70,7 +71,7 @@ export default function ServicesCatalogue() {
                   href={`#${s.id}`}
                   clickable
                   icon={<CheckCircleRounded fontSize="small" />}
-                  label={`Proposition ${s.numero}`}
+                  label={`${t("proposition")} ${s.numero}`}
                   sx={{
                     color: "#0f172a",
                     fontWeight: 600,
@@ -118,7 +119,7 @@ export default function ServicesCatalogue() {
               severity="warning"
               action={
                 <Button color="inherit" size="small" onClick={recharger}>
-                  Réessayer
+                  {t("reessayer")}
                 </Button>
               }
             >
@@ -132,7 +133,7 @@ export default function ServicesCatalogue() {
         <Box sx={{ py: { xs: 4, md: 5 } }}>
           <Container maxWidth="lg">
             <Typography align="center" color="text.secondary">
-              Le catalogue sera bientôt disponible.
+              {t("catalogueBientot")}
             </Typography>
           </Container>
         </Box>

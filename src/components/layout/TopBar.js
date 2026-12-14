@@ -8,6 +8,7 @@ import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import { BFT_COLORS } from "@/themes/theme";
 import useSiteSettings from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/context/LanguageContext";
 
 const linkSx = {
   display: "inline-flex",
@@ -21,6 +22,7 @@ const linkSx = {
 
 export default function TopBar() {
   const { general, liens } = useSiteSettings();
+  const { t } = useLanguage();
 
   return (
     <Box
@@ -42,7 +44,7 @@ export default function TopBar() {
               target="_blank"
               rel="noopener noreferrer"
               underline="none"
-              aria-label="Nous écrire sur WhatsApp"
+              aria-label={t("topbar.whatsapp")}
               sx={linkSx}
             >
               <WhatsAppIcon sx={{ fontSize: 18, color: BFT_COLORS.gold }} />
@@ -52,7 +54,7 @@ export default function TopBar() {
             <MuiLink
               href={liens.emailLien}
               underline="none"
-              aria-label={`Envoyer un email à ${general.email}`}
+              aria-label={`${t("topbar.email")} ${general.email}`}
               sx={linkSx}
             >
               <EmailOutlinedIcon sx={{ fontSize: 18, color: BFT_COLORS.gold }} />

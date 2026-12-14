@@ -3,17 +3,19 @@
 import { Box, Container, Paper, Typography } from "@mui/material";
 import SectionTitle from "@/components/common/SectionTitle";
 import { useModalites } from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/context/LanguageContext";
 import { BFT_COLORS } from "@/themes/theme";
 
 export default function ModalitesSection({ integree = false }) {
   const { donnees } = useModalites();
+  const { pickLang } = useLanguage();
 
   return (
     <Box component="section" aria-labelledby="modalites-titre"
       sx={integree ? undefined : { bgcolor: BFT_COLORS.light, py: { xs: 6, md: 9 } }}>
       <Container maxWidth={integree ? false : "lg"} disableGutters={integree}>
         <Box sx={integree ? { "& > div": { mb: 2.5 } } : undefined}>
-          <SectionTitle id="modalites-titre" titre={donnees.titre} />
+          <SectionTitle id="modalites-titre" titre={pickLang(donnees, "titre")} />
         </Box>
         <Box sx={{
           display: "grid",
@@ -21,7 +23,7 @@ export default function ModalitesSection({ integree = false }) {
           gap: 3,
           alignItems: "stretch",
         }}>
-          {donnees.cartes.map(({ titre, description }, index) => (
+          {donnees.cartes.map((carte, index) => (
             <Paper
               key={index}
               elevation={0}
@@ -46,13 +48,13 @@ export default function ModalitesSection({ integree = false }) {
                 },
               }}
             >
-              <Typography component="h3" variant="h6" gutterBottom>{titre}</Typography>
-              <Typography color="text.secondary">{description}</Typography>
+              <Typography component="h3" variant="h6" gutterBottom>{pickLang(carte, "titre")}</Typography>
+              <Typography color="text.secondary">{pickLang(carte, "description")}</Typography>
             </Paper>
           ))}
         </Box>
         <Typography color="text.secondary" sx={{ mt: 3, fontStyle: "italic" }}>
-          {donnees.mention}
+          {pickLang(donnees, "mention")}
         </Typography>
       </Container>
     </Box>

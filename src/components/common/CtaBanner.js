@@ -8,23 +8,31 @@ import Button from "@mui/material/Button";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import useSiteSettings from "@/hooks/useSiteSettings";
-import { CTA_DEVIS_LABEL, ROUTES } from "@/lib/constants";
+import { useLanguage } from "@/context/LanguageContext";
+import { ROUTES } from "@/lib/constants";
 
 /**
  * Bannière d'appel à l'action renvoyant vers la page /contact.
  *  - titre       : début du titre (blanc)
  *  - motCle      : fin du titre
  *  - description : phrase d'accroche
+ * Props omises = textes traduits automatiquement selon la langue du site.
  */
 export default function CtaBanner({
   integre = false,
   fondPartage = false,
-  surTitre = "Contact",
-  titre = "Un projet, une question ?",
-  motCle = "Parlons-en.",
-  description = "Décrivez-nous votre besoin : nous revenons vers vous rapidement avec une proposition adaptée à votre entreprise.",
+  surTitre,
+  titre,
+  motCle,
+  description,
 }) {
   const { liens } = useSiteSettings();
+  const { t } = useLanguage();
+
+  const texteSurTitre = surTitre === undefined ? t("ctaSurTitre") : surTitre;
+  const texteTitre = titre === undefined ? t("ctaTitre") : titre;
+  const texteMotCle = motCle === undefined ? t("ctaMotCle") : motCle;
+  const texteDescription = description === undefined ? t("ctaDescription") : description;
 
   return (
     <Box
@@ -44,19 +52,19 @@ export default function CtaBanner({
           : integre ? "#ffffff" : "linear-gradient(110deg, #06214d 0%, #0b4a8f 50%, #1273a8 100%)",
       }}
     >
-      {!fondPartage && surTitre && (
+      {!fondPartage && texteSurTitre && (
         <Typography sx={{ color: integre ? "#1d63dc" : "rgba(255, 255, 255, 0.85)", fontSize: "0.95rem", mb: 1.5 }}>
-          {surTitre}
+          {texteSurTitre}
         </Typography>
       )}
       <Typography id="cta-titre" variant="h3" component="h2" sx={{
         fontSize: fondPartage ? { xs: "1.5rem", md: "1.95rem" } : { xs: "1.75rem", md: "2.4rem" }, fontWeight: 700,
         maxWidth: 720, mx: "auto", mb: fondPartage ? 0.8 : 2,
       }}>
-        {titre} {motCle}
+        {texteTitre} {texteMotCle}
       </Typography>
       <Typography sx={{ color: fondPartage ? "#334155" : integre ? "#475569" : "rgba(255, 255, 255, 0.88)", maxWidth: 650, mx: "auto", mb: fondPartage ? 1.8 : 4 }}>
-        {description}
+        {texteDescription}
       </Typography>
 
       <Stack direction="row" useFlexGap sx={{ justifyContent: "center", flexWrap: "wrap", gap: 2 }}>
@@ -69,7 +77,7 @@ export default function CtaBanner({
         endIcon={<ArrowForwardIcon />}
         sx={{ fontWeight: 700, bgcolor: "#f5b800", color: fondPartage ? "#0f172a" : "#030e29", "&:hover": { bgcolor: "#ffca28" } }}
       >
-        {CTA_DEVIS_LABEL}
+        {t("ctaDevis")}
       </Button>
       <Button
         href={liens.whatsappLien}

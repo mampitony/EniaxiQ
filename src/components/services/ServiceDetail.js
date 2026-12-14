@@ -12,6 +12,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DynamicIcon from "@/components/common/DynamicIcon";
 import { ROUTES } from "@/lib/constants";
+import { serviceEnLangue, useLanguage } from "@/context/LanguageContext";
 
 
 /**
@@ -584,8 +585,10 @@ function ListePrestations({ groupes }) {
 }
 
 export default function ServiceDetail({ service, index = 0, largeurOrdinateur = "84%" }) {
+  const { lang, t } = useLanguage();
+  const affiche = serviceEnLangue(service, lang);
   const inverser = index % 2 === 1;
-  const { prestations, sousCategories } = normaliserService(service);
+  const { prestations, sousCategories } = normaliserService(affiche);
   const groupes = [{ titre: "", prestations }, ...sousCategories];
   const listeComplete = groupes
     .map(({ titre, prestations: lignes }, index) => ({ titre, lignes, index }))
@@ -663,18 +666,18 @@ export default function ServiceDetail({ service, index = 0, largeurOrdinateur = 
           color: "#0f172a", fontSize: { xs: "1.25rem", md: "1.45rem" },
           fontWeight: 800, lineHeight: 1.2, mb: 0.5,
         }}>
-          {service.titre}
+          {affiche.titre}
         </Typography>
-        {service.sousTitre && (
+        {affiche.sousTitre && (
           <Typography sx={{ color: "#1d63dc", fontStyle: "italic", fontWeight: 600, mb: 1.2 }}>
-            {service.sousTitre}
+            {affiche.sousTitre}
           </Typography>
         )}
-        {service.objectif && (
+        {affiche.objectif && (
           <Typography sx={{ color: "#334155",
             fontSize: { xs: "0.92rem", md: "0.98rem" },
             fontWeight: 500, lineHeight: 1.65, mb: 2.5 }}>
-            {service.objectif}
+            {affiche.objectif}
           </Typography>
         )}
         <ListePrestations groupes={listeComplete} />
@@ -688,16 +691,16 @@ export default function ServiceDetail({ service, index = 0, largeurOrdinateur = 
         [inverser ? "borderRight" : "borderLeft"]: { md: "1px solid #e2e8f0" },
       }}>
         <Box>
-          {service.valeurEntreprise && (
+          {affiche.valeurEntreprise && (
             <>
               <Stack direction="row" spacing={0.75} alignItems="center" justifyContent="center" sx={{ mb: 1, color: "#1d63dc" }}>
                 <TrendingUpIcon aria-hidden="true" fontSize="small" />
                 <Typography component="h3" sx={{ fontWeight: 800, fontSize: "0.9rem" }}>
-                  Valeur pour l’entreprise
+                  {t("valeurEntreprise")}
                 </Typography>
               </Stack>
               <Typography sx={{ color: "#475569", fontSize: "0.88rem" }}>
-                {service.valeurEntreprise}
+                {affiche.valeurEntreprise}
               </Typography>
             </>
           )}
@@ -707,7 +710,7 @@ export default function ServiceDetail({ service, index = 0, largeurOrdinateur = 
           fontSize: "0.85rem", fontWeight: 700, textAlign: "center",
           "&:hover": { bgcolor: "#ffca28" },
         }}>
-          Demander un devis
+          {t("ctaDevis")}
         </Button>
       </Box>
     </Paper>

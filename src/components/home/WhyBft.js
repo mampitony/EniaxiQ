@@ -6,9 +6,11 @@ import Typography from "@mui/material/Typography";
 import SectionTitle from "@/components/common/SectionTitle";
 import DynamicIcon from "@/components/common/DynamicIcon";
 import { useAvantages } from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function WhyBft({ afficherTitre = true }) {
   const { donnees: avantages } = useAvantages();
+  const { pickLang } = useLanguage();
 
   return (
     <Box component="section" aria-labelledby="avantages-titre" sx={{ color: "#0f172a", width: "100%" }}>
@@ -35,12 +37,12 @@ export default function WhyBft({ afficherTitre = true }) {
               id="avantages-titre"
               titre={
                 <>
-                  {avantages.titre}{" "}
-                  <span style={{ color: "#1d63dc" }}>{avantages.motCle}</span>
-                  {avantages.finTitre && <>{" "}{avantages.finTitre}</>}
+                  {pickLang(avantages, "titre")}{" "}
+                  <span style={{ color: "#1d63dc" }}>{pickLang(avantages, "motCle")}</span>
+                  {pickLang(avantages, "finTitre") && <>{" "}{pickLang(avantages, "finTitre")}</>}
                 </>
               }
-              description={avantages.description}
+              description={pickLang(avantages, "description")}
             />
           </Box>
         ) : (
@@ -51,16 +53,16 @@ export default function WhyBft({ afficherTitre = true }) {
               lineHeight: 1.15,
               mb: 2,
             }}>
-              {avantages.titre}{" "}
+              {pickLang(avantages, "titre")}{" "}
               <Box component="span" sx={{ display: "block", color: "#1d63dc" }}>
-                {avantages.motCle}
+                {pickLang(avantages, "motCle")}
               </Box>
-              {avantages.finTitre && <>{" "}{avantages.finTitre}</>}
+              {pickLang(avantages, "finTitre") && <>{" "}{pickLang(avantages, "finTitre")}</>}
             </Typography>
             <Box aria-hidden="true" sx={{ width: 56, height: 4, bgcolor: "#f5b800", borderRadius: 99, mb: 3 }} />
-            {avantages.description && (
+            {pickLang(avantages, "description") && (
               <Typography sx={{ color: "#0f172a", fontSize: "1.02rem", lineHeight: 1.65 }}>
-                {avantages.description}
+                {pickLang(avantages, "description")}
               </Typography>
             )}
           </Box>
@@ -114,11 +116,11 @@ export default function WhyBft({ afficherTitre = true }) {
                 <DynamicIcon name={avantage.icone} />
               </Box>
               <Typography variant="h6" component={afficherTitre ? "h3" : "h2"} sx={{ fontWeight: afficherTitre ? 700 : 800, lineHeight: 1.35, ...(!afficherTitre && { fontSize: "1.2rem", mt: 2, mb: 1 }) }}>
-                {avantage.titre}
+                {pickLang(avantage, "titre")}
               </Typography>
-              {avantage.description && (
+              {pickLang(avantage, "description") && (
                 <Typography sx={{ mt: afficherTitre ? 1 : 0, color: afficherTitre ? "#334155" : "#1e293b", fontSize: afficherTitre ? undefined : "0.95rem", whiteSpace: "pre-wrap" }}>
-                  {avantage.description}
+                  {pickLang(avantage, "description")}
                 </Typography>
               )}
             </Box>

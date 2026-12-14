@@ -1,6 +1,7 @@
 import "./globals.css";
 import ThemeRegistry from "@/themes/ThemeRegistry";
 import { AuthProvider } from "@/context/AuthContext";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 export const metadata = {
   title: {
@@ -20,7 +21,9 @@ export default function RootLayout({ children }) {
     <html lang="fr" data-scroll-behavior="smooth">
       <body>
         <ThemeRegistry>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <LanguageProvider>{children}</LanguageProvider>
+          </AuthProvider>
         </ThemeRegistry>
       </body>
     </html>

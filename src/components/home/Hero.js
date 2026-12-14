@@ -13,11 +13,13 @@ import DynamicIcon from "@/components/common/DynamicIcon";
 import { BFT_COLORS, glassSx } from "@/themes/theme";
 import { ROUTES } from "@/lib/constants";
 import { useAccueil } from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/context/LanguageContext";
 
 const ICONES_VALEURS = ["Bolt", "Shield", "Speed", "Handshake"];
 
 export default function Hero() {
   const { donnees: accueil } = useAccueil();
+  const { pickLang } = useLanguage();
 
   return (
     <Box
@@ -50,8 +52,8 @@ export default function Hero() {
         >
           {/* Texte principal */}
           <Box>
-            {accueil.badge && <Chip
-              label={accueil.badge}
+            {pickLang(accueil, "badge") && <Chip
+              label={pickLang(accueil, "badge")}
               variant="outlined"
               sx={{
                 mb: 2,
@@ -70,9 +72,9 @@ export default function Hero() {
               component="h1"
               sx={{ fontSize: { xs: "2rem", md: "2.75rem" }, lineHeight: 1.15, mb: 2 }}
             >
-              {accueil.titre}{" "}
+              {pickLang(accueil, "titre")}{" "}
               <Box component="span" sx={{ color: BFT_COLORS.gold }}>
-                {accueil.motCle}
+                {pickLang(accueil, "motCle")}
               </Box>
             </Typography>
 
@@ -84,7 +86,7 @@ export default function Hero() {
                 mb: 3,
               }}
             >
-              {accueil.sousTitre}
+              {pickLang(accueil, "sousTitre")}
             </Typography>
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2.5 }}>
@@ -97,7 +99,7 @@ export default function Hero() {
                 endIcon={<ArrowForwardIcon />}
                 sx={{ fontWeight: 700 }}
               >
-                {accueil.boutonDevis}
+                {pickLang(accueil, "boutonDevis")}
               </Button>
               <Button
                 component={Link}
@@ -113,12 +115,12 @@ export default function Hero() {
                   },
                 }}
               >
-                {accueil.boutonServices}
+                {pickLang(accueil, "boutonServices")}
               </Button>
             </Stack>
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1, sm: 3 }}>
-              {accueil.pointsForts.filter(Boolean).map((point, index) => (
+              {pickLang(accueil, "pointsForts").filter(Boolean).map((point, index) => (
                 <Stack key={index} direction="row" spacing={1} alignItems="center">
                   <CheckCircleOutlineIcon sx={{ color: BFT_COLORS.gold, fontSize: 20 }} />
                   <Typography sx={{ color: "rgba(255, 255, 255, 0.85)", fontSize: "0.95rem" }}>
@@ -135,7 +137,7 @@ export default function Hero() {
               variant="overline"
               sx={{ color: BFT_COLORS.gold, fontWeight: 700, letterSpacing: "0.12em" }}
             >
-              {accueil.titreEngagements}
+              {pickLang(accueil, "titreEngagements")}
             </Typography>
 
             <Box
@@ -146,7 +148,7 @@ export default function Hero() {
                 gap: 1.5,
               }}
             >
-              {accueil.valeurs.map((valeur, index) => valeur && (
+              {pickLang(accueil, "valeurs").map((valeur, index) => valeur && (
                 <Box
                   key={index}
                   sx={{

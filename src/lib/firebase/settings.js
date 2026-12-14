@@ -15,6 +15,10 @@ export const LIMITES_GENERAL = {
   email: 150,
   adresse: 250,
   texteFooter: 200,
+  // Versions anglaises facultatives des champs traduisibles.
+  sousTitre_en: 80,
+  slogan_en: 200,
+  texteFooter_en: 200,
 };
 
 // Champs qui reviennent à leur valeur par défaut s'ils sont vides.
@@ -113,41 +117,81 @@ export async function enregistrerGeneral(valeurs) {
 
 export const ACCUEIL_DEFAUT = {
   badge: "Support & Infogérance · Cloud & Microsoft 365 · Cybersécurité",
+  badge_en: "IT Support & Managed Services · Cloud & Microsoft 365 · Cybersecurity",
   titre: "Des solutions IT fiables pour une",
+  titre_en: "Reliable IT solutions for a",
   motCle: "entreprise plus performante.",
+  motCle_en: "more efficient business.",
   sousTitre:
     "EniaxiQ accompagne les entreprises dans la gestion, l'évolution et la sécurisation de leur environnement informatique. De l'assistance aux utilisateurs à l'administration des infrastructures, nous proposons des services adaptés aux besoins opérationnels des organisations.",
+  sousTitre_en:
+    "BFT supports businesses in managing, evolving and securing their IT environment. From user support to infrastructure administration, we offer services tailored to the operational needs of organisations.",
   servicesTitre: "Une gestion IT complète pour votre entreprise",
+  servicesTitre_en: "Complete IT management for your business",
   servicesSousTitre:
     "Support informatique, administration Microsoft 365 et sécurisation de votre environnement : des solutions concrètes pour faire avancer votre activité en toute sérénité.",
+  servicesSousTitre_en:
+    "IT support, Microsoft 365 administration and security for your environment: concrete solutions to move your business forward with peace of mind.",
   boutonDevis: CTA_DEVIS_LABEL,
+  boutonDevis_en: "Request a quote",
   boutonServices: "Découvrir nos services",
+  boutonServices_en: "Discover our services",
   titreEngagements: "Nos engagements",
+  titreEngagements_en: "Our commitments",
   valeurs: VALEURS,
+  valeurs_en: ["Responsiveness", "Security", "Performance", "Support"],
   pointsForts: ["Support & Infogérance", "Cybersécurité"],
+  pointsForts_en: ["IT Support & Managed Services", "Cybersecurity"],
 };
 
 export const AVANTAGES_DEFAUT = {
   surtitre: "Notre approche",
+  surtitre_en: "Our approach",
   titre: "Un service adapté à votre",
+  titre_en: "A service tailored to your",
   motCle: "organisation",
+  motCle_en: "organisation",
   finTitre: "",
+  finTitre_en: "",
   description:
     "Chaque entreprise a des besoins, des contraintes et un environnement informatique qui lui sont propres. EniaxiQ privilégie une approche progressive, avec un périmètre de service défini et un suivi transparent.",
+  description_en:
+    "Every business has its own needs, constraints and IT environment. BFT favours a progressive approach, with a clearly defined scope of service and transparent follow-up.",
   liste: AVANTAGES,
 };
 
 export const MODALITES_DEFAUT = {
   ctaSurTitre: "Contact",
+  ctaSurTitre_en: "Contact",
   ctaTitre: "Une offre vous intéresse ? Demandez votre devis.",
+  ctaTitre_en: "Interested in an offer? Request your quote.",
   ctaSousTitre:
     "Choisissez l'offre qui vous convient et décrivez votre besoin : nous revenons vers vous rapidement avec une proposition adaptée.",
+  ctaSousTitre_en:
+    "Choose the offer that suits you and describe your needs: we will get back to you quickly with a tailored proposal.",
   titre: "Modalités d’accompagnement flexibles",
+  titre_en: "Flexible support options",
   mention: "Les prestations sont définies selon le contexte technique, le périmètre convenu et les ressources nécessaires à chaque intervention.",
+  mention_en: "Services are defined according to the technical context, the agreed scope and the resources required for each intervention.",
   cartes: [
-    { titre: "Assistance ponctuelle", description: "Pour un dépannage, une configuration ou un besoin technique précis." },
-    { titre: "Contrat de maintenance", description: "Pour planifier les opérations de maintenance et bénéficier d'un suivi régulier." },
-    { titre: "Infogérance", description: "Pour confier à EniaxiQ un périmètre défini de la gestion informatique de votre entreprise." },
+    {
+      titre: "Assistance ponctuelle",
+      titre_en: "One-off assistance",
+      description: "Pour un dépannage, une configuration ou un besoin technique précis.",
+      description_en: "For troubleshooting, configuration or a specific technical need.",
+    },
+    {
+      titre: "Contrat de maintenance",
+      titre_en: "Maintenance contract",
+      description: "Pour planifier les opérations de maintenance et bénéficier d'un suivi régulier.",
+      description_en: "To plan maintenance operations and benefit from regular follow-up.",
+    },
+    {
+      titre: "Infogérance",
+      titre_en: "Managed services",
+      description: "Pour confier à EniaxiQ un périmètre défini de la gestion informatique de votre entreprise.",
+      description_en: "To entrust BFT with a defined scope of your company's IT management.",
+    },
   ],
 };
 
@@ -156,13 +200,21 @@ export const CONTACT_PAGE_DOC = "contactPage";
 export const DEFAULT_SETTINGS = {
   contactPage: {
     autresMoyensTitre: "Autres moyens de nous contacter",
+    autresMoyensTitre_en: "Other ways to reach us",
     autresMoyensSousTitre: "Vous préférez un échange direct ? Voici les différents moyens de joindre notre équipe.",
+    autresMoyensSousTitre_en: "Prefer a direct exchange? Here are the different ways to reach our team.",
     whatsappTitre: "Discuter sur WhatsApp",
+    whatsappTitre_en: "Chat on WhatsApp",
     whatsappDescription: "Échangez directement avec notre équipe.",
+    whatsappDescription_en: "Chat directly with our team.",
     emailTitre: "Envoyer un email à notre équipe",
+    emailTitre_en: "Send an email to our team",
     emailDescription: "Envoyez-nous les détails de votre projet par email.",
+    emailDescription_en: "Send us the details of your project by email.",
     appelTitre: "Appel direct & Temps de réponse",
+    appelTitre_en: "Direct call & Response time",
     appelDescription: "Nous répondons sous 24 heures ouvrées.",
+    appelDescription_en: "We reply within 24 business hours.",
   },
 };
 
@@ -173,6 +225,13 @@ export const MAX_TEXTE_CONTENU = 600;
 const nettoyerTexte = (texte, defaut = "") =>
   typeof texte === "string" ? texte.trim().slice(0, MAX_TEXTE_CONTENU) : defaut;
 
+function normaliserListeTextes(donnees, cle, defautTableau) {
+  const brut = Array.isArray(donnees?.[cle]) ? donnees[cle] : defautTableau;
+  // Champ `*_en` absent du document → la case prend la traduction par défaut,
+  // jamais une chaîne vide (le site reste affichable en anglais immédiatement).
+  return defautTableau.map((valeur, index) => nettoyerTexte(brut[index], valeur));
+}
+
 function normaliserContenu(donnees, defaut) {
   const textes = Object.fromEntries(
     Object.entries(defaut)
@@ -181,23 +240,24 @@ function normaliserContenu(donnees, defaut) {
   );
 
   if (defaut === ACCUEIL_DEFAUT) {
-    const valeurs = Array.isArray(donnees?.valeurs) ? donnees.valeurs : [];
-    const pointsForts = Array.isArray(donnees?.pointsForts) ? donnees.pointsForts : [];
     return {
       ...textes,
-      valeurs: defaut.valeurs.map((valeur, i) => nettoyerTexte(valeurs[i], valeur)),
-      pointsForts: defaut.pointsForts.map((valeur, i) =>
-        nettoyerTexte(pointsForts[i], valeur)
-      ),
+      valeurs: normaliserListeTextes(donnees, "valeurs", defaut.valeurs),
+      valeurs_en: normaliserListeTextes(donnees, "valeurs_en", defaut.valeurs_en),
+      pointsForts: normaliserListeTextes(donnees, "pointsForts", defaut.pointsForts),
+      pointsForts_en: normaliserListeTextes(donnees, "pointsForts_en", defaut.pointsForts_en),
     };
   }
 
   if (defaut === MODALITES_DEFAUT) {
+    const cartes = Array.isArray(donnees?.cartes) ? donnees.cartes : defaut.cartes;
     return {
       ...textes,
       cartes: defaut.cartes.map((carte, index) => ({
-        titre: nettoyerTexte(donnees?.cartes?.[index]?.titre, carte.titre),
-        description: nettoyerTexte(donnees?.cartes?.[index]?.description, carte.description),
+        titre: nettoyerTexte(cartes[index]?.titre, carte.titre),
+        titre_en: nettoyerTexte(cartes[index]?.titre_en, carte.titre_en ?? ""),
+        description: nettoyerTexte(cartes[index]?.description, carte.description),
+        description_en: nettoyerTexte(cartes[index]?.description_en, carte.description_en ?? ""),
       })),
     };
   }
@@ -220,7 +280,9 @@ function normaliserContenu(donnees, defaut) {
         return {
           id: avantage?.id ?? `ancien-${index}`,
           titre: nettoyerTexte(ancienFormat?.[1] ?? texte),
+          titre_en: nettoyerTexte(avantage?.titre_en, defaut.liste[index]?.titre_en),
           description: nettoyerTexte(ancienFormat?.[2] ?? avantage?.description),
+          description_en: nettoyerTexte(avantage?.description_en, defaut.liste[index]?.description_en),
           icone: ICONES_AVANTAGES.includes(avantage?.icone) ? avantage.icone : "Verified",
         };
       })

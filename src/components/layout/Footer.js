@@ -16,7 +16,8 @@ import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import { BFT_COLORS } from "@/themes/theme";
 import BrandMark from "@/components/common/BrandMark";
 import useSiteSettings from "@/hooks/useSiteSettings";
-import { NAV_LINKS, VALEURS } from "@/lib/constants";
+import { nettoyerMarque, useLanguage } from "@/context/LanguageContext";
+import { NAV_LINKS } from "@/lib/constants";
 
 const titreSx = {
   color: BFT_COLORS.gold,
@@ -39,11 +40,14 @@ const lienSx = {
 
 export default function Footer() {
   const { general, liens } = useSiteSettings();
+  const { lang, pickLang, t } = useLanguage();
+  const valeurs = t("valeurs");
   const [annee, setAnnee] = useState(2026);
 
   // L'année réelle est lue côté navigateur, après l'affichage (compatible Cache Components).
   useEffect(() => {
-    setAnnee(new Date().getFullYear());
+    const frame = requestAnimationFrame(() => setAnnee(new Date().getFullYear()));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (
@@ -61,16 +65,16 @@ export default function Footer() {
             <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 2 }}>
               <BrandMark />
               <Typography sx={{ fontWeight: 700, fontSize: "1.05rem" }}>
-                {general.nomEntreprise}
+                {nettoyerMarque(general.nomEntreprise)}
               </Typography>
             </Stack>
 
             <Typography sx={{ color: "rgba(255, 255, 255, 0.75)", maxWidth: 360, mb: 2.5 }}>
-              {general.slogan}
+              {pickLang(general, "slogan")}
             </Typography>
 
             <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
-              {VALEURS.map((valeur) => (
+              {valeurs.map((valeur) => (
                 <Chip
                   key={valeur}
                   label={valeur}
@@ -88,17 +92,17 @@ export default function Footer() {
 
           {/* Navigation */}
           <Box>
-            <Typography sx={titreSx}>Navigation</Typography>
+            <Typography sx={titreSx}>{t("footer.navigation")}</Typography>
             <Stack spacing={1.25} alignItems="flex-start">
               {NAV_LINKS.map((lien) => (
                 <MuiLink
-                  key={lien.label}
+                  key={lien.cle}
                   component={Link}
                   href={lien.href}
                   underline="none"
                   sx={lienSx}
                 >
-                  {lien.label}
+                  {t(`nav.${lien.cle}`)}
                 </MuiLink>
               ))}
             </Stack>
@@ -106,7 +110,7 @@ export default function Footer() {
 
           {/* Contact */}
           <Box>
-            <Typography sx={titreSx}>Contact</Typography>
+            <Typography sx={titreSx}>{t("footer.contact")}</Typography>
             <Stack spacing={1.5} alignItems="flex-start">
               <MuiLink href={liens.telephoneLien} underline="none" sx={lienSx}>
                 <PhoneOutlinedIcon sx={{ fontSize: 20, color: BFT_COLORS.gold }} />
@@ -152,7 +156,12 @@ export default function Footer() {
             color: "rgba(255, 255, 255, 0.55)",
           }}
         >
-          {[`© ${annee} ${general.nomEntreprise}.`, general.texteFooter].filter(Boolean).join(" ")}
+          {[
+            `© ${annee} ${nettoyerMarque(general.nomEntreprise)}.`,
+            pickLang(general, "texteFooter") || (lang === "en" ? t("footerDroits") : ""),
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </Typography>
       </Container>
     </Box>

@@ -16,6 +16,7 @@ import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import DynamicIcon from "@/components/common/DynamicIcon";
 import { useAccueil } from "@/hooks/useSiteSettings";
 import useServices from "@/hooks/useServices";
+import { useLanguage } from "@/context/LanguageContext";
 import { ROUTES } from "@/lib/constants";
 
 const previewIcons = {
@@ -80,6 +81,9 @@ function ShieldIllustration() {
 }
 
 function ServiceRow({ service, index }) {
+  const { pickLang, t } = useLanguage();
+  const titre = pickLang(service, "titre");
+  const valeurEntreprise = pickLang(service, "valeurEntreprise");
   const Icon = Object.hasOwn(previewIcons, service.icone)
     ? previewIcons[service.icone]
     : DynamicIcon;
@@ -115,14 +119,14 @@ function ServiceRow({ service, index }) {
       </Box>
       <Box sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
         <Typography component="h3" sx={{ color: "#0f172a", fontSize: "1rem", fontWeight: 800, lineHeight: 1.25 }}>
-          {service.titre}
+          {titre}
         </Typography>
         <Box component={Link} href={`${ROUTES.services}#${encodeURIComponent(service.id)}`}
           sx={{ display: "inline-block", mt: 0.5, color: "#1d63dc", fontSize: ".85rem", fontWeight: 700 }}>
-          Voir le détail →
+          {t("voirDetail")} →
         </Box>
       </Box>
-      {service.valeurEntreprise && (
+      {valeurEntreprise && (
         <Box sx={{
           gridColumn: { xs: "2 / -1", sm: "3" }, gridRow: { xs: 2, sm: 1 },
           minWidth: 0, overflowWrap: "anywhere", bgcolor: "#f0f7ff", borderRadius: 2, px: 1.5, py: 0.8,
@@ -131,20 +135,20 @@ function ServiceRow({ service, index }) {
             display: "inline-block", borderRadius: 999, bgcolor: "#dbeafe",
             color: "#16468b", fontSize: ".75rem", fontWeight: 700, px: 1,
           }}>
-            Valeur pour l’entreprise
+            {t("valeurEntreprise")}
           </Typography>
-          <Typography title={service.valeurEntreprise} sx={{
+          <Typography title={valeurEntreprise} sx={{
             mt: 0.35, color: "#334155", fontSize: ".82rem", lineHeight: 1.35,
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
           }}>
-            {service.valeurEntreprise}
+            {valeurEntreprise}
           </Typography>
         </Box>
       )}
       <IconButton
         component={Link}
         href={`${ROUTES.contact}?service=${encodeURIComponent(service.id)}`}
-        aria-label={`Demander un devis pour ${service.titre}`}
+        aria-label={`${t("devisPour")} ${titre}`}
         sx={{
           gridColumn: { xs: 3, sm: 4 }, gridRow: 1, width: 36, height: 36,
           color: "#0f172a", bgcolor: "#f5b800", "&:hover": { bgcolor: "#e9ac00" },
@@ -159,6 +163,7 @@ function ServiceRow({ service, index }) {
 export default function ServicesPreview() {
   const { services, loading, error, recharger } = useServices();
   const { donnees: accueil } = useAccueil();
+  const { pickLang, t } = useLanguage();
 
   return (
     <Box component="section" id="services" aria-labelledby="services-titre" sx={{
@@ -187,17 +192,17 @@ export default function ServicesPreview() {
               display: "inline-block", bgcolor: "#dbeafe", color: "#16468b",
               px: 2, py: 0.7, borderRadius: 999, fontWeight: 800,
             }}>
-              Nos services
+              {t("nosServices")}
             </Typography>
             <Typography id="services-titre" component="h2" sx={{
               mt: 1.5, color: "#0f172a", fontWeight: 800, lineHeight: 1.15,
               fontSize: { xs: "1.75rem", md: "2rem", lg: "2.65rem" },
             }}>
-              {accueil.servicesTitre}
+              {pickLang(accueil, "servicesTitre")}
             </Typography>
-            {accueil.servicesSousTitre && (
+            {pickLang(accueil, "servicesSousTitre") && (
               <Typography sx={{ mt: 1.5, color: "#334155", lineHeight: 1.6 }}>
-                {accueil.servicesSousTitre}
+                {pickLang(accueil, "servicesSousTitre")}
               </Typography>
             )}
             <Box sx={{ display: { xs: "none", md: "block" } }}>
@@ -207,7 +212,7 @@ export default function ServicesPreview() {
           <Box sx={{ gridArea: "list", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
             {error ? (
               <Alert severity="warning" action={
-                <Button color="inherit" size="small" onClick={recharger}>Réessayer</Button>
+                <Button color="inherit" size="small" onClick={recharger}>{t("reessayer")}</Button>
               }>
                 {error}
               </Alert>
@@ -218,13 +223,13 @@ export default function ServicesPreview() {
             ) : services.length ? (
               services.map((service, index) => <ServiceRow key={service.id} service={service} index={index} />)
             ) : (
-              <Typography color="text.secondary">Le catalogue sera bientôt disponible.</Typography>
+              <Typography color="text.secondary">{t("catalogueBientot")}</Typography>
             )}
           </Box>
         </Box>
         <Box sx={{ textAlign: "center", mt: { xs: 4, md: 5 } }}>
           <Button component={Link} href={ROUTES.services} variant="outlined" size="large" endIcon={<ArrowForwardIcon />}>
-            Voir tous nos services
+            {t("voirTousServices")}
           </Button>
         </Box>
       </Container>

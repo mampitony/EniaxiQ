@@ -12,6 +12,7 @@ import useServices from "@/hooks/useServices";
 import { creerDemandeDevis as ajouterDevis } from "@/lib/firebase/devis";
 import { BFT_COLORS } from "@/themes/theme";
 import useSiteSettings from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/context/LanguageContext";
 
 const VALEURS_INITIALES = {
   nom: "",
@@ -47,15 +48,15 @@ async function envoyerEmailDevis(demande) {
   }
 }
 
-function valider(valeurs) {
+function valider(valeurs, t) {
   const erreurs = {};
-  if (valeurs.nom.trim().length < 2) erreurs.nom = "Veuillez indiquer votre nom.";
-  if (!REGEX_EMAIL.test(valeurs.email.trim())) erreurs.email = "Adresse email invalide.";
+  if (valeurs.nom.trim().length < 2) erreurs.nom = t("form.erreurNom");
+  if (!REGEX_EMAIL.test(valeurs.email.trim())) erreurs.email = t("form.erreurEmail");
   if (valeurs.telephone.trim() && valeurs.telephone.replace(/\D/g, "").length < 6) {
-    erreurs.telephone = "Numéro de téléphone invalide.";
+    erreurs.telephone = t("form.erreurTelephone");
   }
   if (valeurs.message.trim().length < 10) {
-    erreurs.message = "Décrivez votre besoin en quelques mots (10 caractères minimum).";
+    erreurs.message = t("form.erreurMessage");
   }
   return erreurs;
 }
@@ -95,6 +96,7 @@ export default function QuoteForm({
   const sombre = variant === "dark";
   const { services, loading: chargementServices } = useServices();
   const { general } = useSiteSettings();
+  const { pickLang, t } = useLanguage();
 
   const [valeurs, setValeurs] = useState(VALEURS_INITIALES);
   const [erreurs, setErreurs] = useState({});
@@ -135,7 +137,7 @@ export default function QuoteForm({
     e.preventDefault();
     if (envoiEnCours) return;
 
-    const nouvellesErreurs = valider(valeurs);
+    const nouvellesErreurs = valider(valeurs, t);
     setErreurs(nouvellesErreurs);
     if (Object.keys(nouvellesErreurs).length > 0) return;
 
@@ -165,8 +167,8 @@ export default function QuoteForm({
       console.error("[QuoteForm]", err);
       setMessageErreur(
         err?.code === "permission-denied"
-          ? `L'envoi est momentanément indisponible. Contactez-nous par WhatsApp (${general.whatsapp}) ou par email (${general.email}).`
-          : "Une erreur est survenue lors de l'envoi. Veuillez réessayer."
+          ? t("form.erreurPermission", { whatsapp: general.whatsapp, email: general.email })
+          : t("form.erreurGenerique")
       );
       setStatut("erreur");
       return;
@@ -193,7 +195,7 @@ export default function QuoteForm({
       >
         <TextField
           size={compact ? "small" : undefined}
-          label="Nom complet"
+          label={t("form.nomComplet")}
           value={valeurs.nom}
           onChange={gererChangement("nom")}
           error={Boolean(erreurs.nom)}
@@ -205,7 +207,7 @@ export default function QuoteForm({
         />
         <TextField
           size={compact ? "small" : undefined}
-          label="Entreprise"
+          label={t("form.entreprise")}
           value={valeurs.entreprise}
           onChange={gererChangement("entreprise")}
           autoComplete="organization"
@@ -214,7 +216,7 @@ export default function QuoteForm({
         />
         <TextField
           size={compact ? "small" : undefined}
-          label="Email professionnel"
+          label={t("form.emailPro")}
           type="email"
           value={valeurs.email}
           onChange={gererChangement("email")}
@@ -227,7 +229,7 @@ export default function QuoteForm({
         />
         <TextField
           size={compact ? "small" : undefined}
-          label="Téléphone / WhatsApp"
+          label={t("form.telephone")}
           type="tel"
           value={valeurs.telephone}
           onChange={gererChangement("telephone")}
@@ -241,29 +243,29 @@ export default function QuoteForm({
         <TextField
           size={compact ? "small" : undefined}
           select
-          label="Offre concernée"
+          label={t("form.offreConcernee")}
           value={valeurSelect}
           onChange={(e) => setChoixService(e.target.value)}
           disabled={chargementServices}
-          helperText={chargementServices ? "Chargement des offres…" : undefined}
+          helperText={chargementServices ? t("form.chargementOffres") : undefined}
           sx={{ gridColumn: { sm: "1 / -1" }, ...(sxChamp ?? {}) }}
           slotProps={{
             inputLabel: { shrink: true },
             select: { displayEmpty: true },
           }}
         >
-          <MenuItem value="">Autre besoin / Je ne sais pas encore</MenuItem>
+          <MenuItem value="">{t("form.autreBesoin")}</MenuItem>
           {services.map((s) => (
             <MenuItem key={s.id} value={s.id} sx={{ whiteSpace: "normal" }}>
               {s.numero ? `${s.numero} — ` : ""}
-              {s.titre}
+              {pickLang(s, "titre")}
             </MenuItem>
           ))}
         </TextField>
 
         <TextField
           size={compact ? "small" : undefined}
-          label="Votre besoin"
+          label={t("form.votreBesoin")}
           value={valeurs.message}
           onChange={gererChangement("message")}
           error={Boolean(erreurs.message)}
@@ -291,7 +293,7 @@ export default function QuoteForm({
 
       {statut === "succes" && (
         <Alert severity="success" variant={sombre ? "filled" : "standard"} sx={{ mt: 2 }}>
-          Merci ! Votre demande a bien été envoyée. Nous vous recontactons très rapidement.
+          {t("form.succes")}
         </Alert>
       )}
       {statut === "erreur" && (
@@ -311,7 +313,7 @@ export default function QuoteForm({
         }
         sx={{ mt: compact ? 1.5 : 2.5, fontWeight: 700, width: { xs: "100%", sm: "auto" } }}
       >
-        {envoiEnCours ? "Envoi en cours…" : "Envoyer ma demande"}
+        {envoiEnCours ? t("form.envoiEnCours") : t("form.envoyerDemande")}
       </Button>
     </Box>
   );

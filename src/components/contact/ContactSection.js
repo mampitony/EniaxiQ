@@ -15,6 +15,7 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import QuoteForm from "@/components/devis/QuoteForm";
 import useSiteSettings, { useContactPage } from "@/hooks/useSiteSettings";
+import { useLanguage } from "@/context/LanguageContext";
 
 function FormulaireAvecOffre() {
   const searchParams = useSearchParams();
@@ -49,6 +50,7 @@ function CarteContact({ icone, titre, description, label, href, couleur, fond, e
 export default function ContactSection() {
   const { general, liens } = useSiteSettings();
   const { donnees: contactPage } = useContactPage();
+  const { pickLang, t } = useLanguage();
 
   return (
     <Box component="section" aria-labelledby="devis-titre">
@@ -64,10 +66,10 @@ export default function ContactSection() {
             <Typography id="devis-titre" component="h1" sx={{
               color: "#0f172a", fontSize: "1.45rem", fontWeight: 800, mb: 0.5,
             }}>
-              Demander un devis
+              {t("devisTitre")}
             </Typography>
             <Typography sx={{ color: "#475569", mb: 1.5 }}>
-              Gratuit et sans engagement — décrivez votre besoin et nous revenons vers vous rapidement.
+              {t("devisSousTitre")}
             </Typography>
             <Suspense fallback={<Skeleton variant="rounded" height={280} />}>
               <FormulaireAvecOffre />
@@ -78,24 +80,24 @@ export default function ContactSection() {
             <Typography component="h2" sx={{
               color: "#0f172a", fontSize: "1.45rem", fontWeight: 800, mb: 0.5,
             }}>
-              {contactPage.autresMoyensTitre}
+              {pickLang(contactPage, "autresMoyensTitre")}
             </Typography>
             <Typography sx={{ color: "#475569", mb: 1.5 }}>
-              {contactPage.autresMoyensSousTitre}
+              {pickLang(contactPage, "autresMoyensSousTitre")}
             </Typography>
             <Stack spacing={1.2}>
               <CarteContact icone={<WhatsAppIcon />} couleur="#16a34a" fond="#dcfce7"
-                titre={contactPage.whatsappTitre} description={contactPage.whatsappDescription}
+                titre={pickLang(contactPage, "whatsappTitre")} description={pickLang(contactPage, "whatsappDescription")}
                 label={general.whatsapp} href={liens.whatsappLien} externe />
               <CarteContact icone={<EmailOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"
-                titre={contactPage.emailTitre} description={contactPage.emailDescription}
+                titre={pickLang(contactPage, "emailTitre")} description={pickLang(contactPage, "emailDescription")}
                 label={general.email} href={liens.emailLien} />
               <CarteContact icone={<PhoneOutlinedIcon />} couleur="#f5b800" fond="#fef3c7"
-                titre={contactPage.appelTitre} description={contactPage.appelDescription}
+                titre={pickLang(contactPage, "appelTitre")} description={pickLang(contactPage, "appelDescription")}
                 label={general.telephone} href={liens.telephoneLien} />
               {general.adresse && (
                 <CarteContact icone={<PlaceOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"
-                  titre="Adresse" label={general.adresse} href={liens.adresseLien} externe />
+                  titre={t("adresse")} label={general.adresse} href={liens.adresseLien} externe />
               )}
             </Stack>
           </Box>

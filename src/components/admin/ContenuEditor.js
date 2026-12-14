@@ -7,6 +7,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useAccueil, useAvantages, useContactPage, useModalites } from "@/hooks/useSiteSettings";
@@ -70,6 +72,10 @@ export default function ContenuEditor() {
   const [brouillon, setBrouillon] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState(null);
+  // Langue éditée : "fr" → champs simples, "en" → champs `*_en` / `*_en` des listes.
+  const [langueEdition, setLangueEdition] = useState("fr");
+  const suffixe = langueEdition === "en" ? "_en" : "";
+  const enAnglais = langueEdition === "en";
 
   const { accueil, avantages, modalites, contactPage } = brouillon ?? {
     accueil: accueilSite.donnees,
@@ -97,7 +103,7 @@ export default function ContenuEditor() {
   function ajouterAvantage() {
     modifier("avantages", "liste", [
       ...avantages.liste,
-      { id: globalThis.crypto.randomUUID(), titre: "", description: "", icone: "Verified" },
+      { id: globalThis.crypto.randomUUID(), titre: "", titre_en: "", description: "", description_en: "", icone: "Verified" },
     ]);
   }
 
@@ -167,6 +173,20 @@ export default function ContenuEditor() {
             }}>
             Charger les textes EniaxiQ pour l’accueil et l’approche
           </Button>
+          <Tabs
+            value={langueEdition}
+            onChange={(_event, valeur) => setLangueEdition(valeur)}
+            aria-label="Langue du contenu édité"
+            sx={{
+              minHeight: 40,
+              borderBottom: 1,
+              borderColor: "divider",
+              "& .MuiTab-root": { minHeight: 40, textTransform: "none", fontWeight: 600 },
+            }}
+          >
+            <Tab value="fr" label="Français (FR)" />
+            <Tab value="en" label="Anglais (EN)" />
+          </Tabs>
           <Stack
             component="fieldset"
             disabled={enCours}
@@ -180,22 +200,22 @@ export default function ContenuEditor() {
                   <ChampTexte
                     key={cle}
                     label={label}
-                    value={accueil[cle]}
-                    required={["titre", "servicesTitre", "boutonDevis", "boutonServices"].includes(cle)}
+                    value={accueil[cle + suffixe] ?? ""}
+                    required={!enAnglais && ["titre", "servicesTitre", "boutonDevis", "boutonServices"].includes(cle)}
                     multiline={cle === "sousTitre" || cle === "servicesSousTitre"}
-                    onChange={(valeur) => modifier("accueil", cle, valeur)}
+                    onChange={(valeur) => modifier("accueil", cle + suffixe, valeur)}
                   />
                 ))}
                 {Object.entries({ valeurs: "Valeur", pointsForts: "Point fort" }).map(([cle, label]) => (
                   <Stack key={cle} spacing={2} direction={{ xs: "column", sm: "row" }}>
-                    {accueil[cle].map((valeur, index) => (
+                    {(accueil[cle + suffixe] ?? []).map((valeur, index) => (
                       <ChampTexte
                         key={index}
                         label={`${label} ${index + 1}`}
                         value={valeur}
                         required={false}
-                        onChange={(texte) => modifier("accueil", cle,
-                          accueil[cle].map((item, i) => i === index ? texte : item)
+                        onChange={(texte) => modifier("accueil", cle + suffixe,
+                          (accueil[cle + suffixe] ?? []).map((item, i) => i === index ? texte : item)
                         )}
                       />
                     ))}
@@ -211,10 +231,10 @@ export default function ContenuEditor() {
                   <ChampTexte
                     key={cle}
                     label={label}
-                    value={avantages[cle]}
-                    required={cle === "titre"}
+                    value={avantages[cle + suffixe] ?? ""}
+                    required={!enAnglais && cle === "titre"}
                     multiline={cle === "description"}
-                    onChange={(valeur) => modifier("avantages", cle, valeur)}
+                    onChange={(valeur) => modifier("avantages", cle + suffixe, valeur)}
                   />
                 ))}
 
@@ -223,13 +243,13 @@ export default function ContenuEditor() {
                     <Typography component="h3" fontWeight={600}>Avantage {index + 1}</Typography>
                     <ChampTexte
                       label="Titre"
-                      value={avantage.titre}
-                      onChange={(valeur) => modifierAvantage(index, "titre", valeur)}
+                      value={avantage["titre" + suffixe] ?? ""}
+                      onChange={(valeur) => modifierAvantage(index, "titre" + suffixe, valeur)}
                     />
                     <ChampTexte
                       label="Description"
-                      value={avantage.description}
-                      onChange={(valeur) => modifierAvantage(index, "description", valeur)}
+                      value={avantage["description" + suffixe] ?? ""}
+                      onChange={(valeur) => modifierAvantage(index, "description" + suffixe, valeur)}
                       multiline
                       required={false}
                     />
@@ -272,48 +292,48 @@ export default function ContenuEditor() {
             <Paper sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack spacing={2}>
                 <Typography component="h2" variant="h6">Page Nos Services — Modalités &amp; Appel à l’action</Typography>
-                <ChampTexte label="Titre du bloc" value={modalites.titre}
-                  onChange={(texte) => modifier("modalites", "titre", texte)} />
+                <ChampTexte label="Titre du bloc" value={modalites["titre" + suffixe] ?? ""}
+                  onChange={(texte) => modifier("modalites", "titre" + suffixe, texte)} />
                 {modalites.cartes.map((carte, index) => (
                   <Stack key={index} spacing={2}>
                     {Object.entries({ titre: "Titre", description: "Description" }).map(([cle, label]) => (
                       <ChampTexte key={cle} label={`${label} de la carte ${index + 1}`}
-                        value={carte[cle]} multiline={cle === "description"}
+                        value={carte[cle + suffixe] ?? ""} multiline={cle === "description"}
                         onChange={(texte) => modifier("modalites", "cartes",
-                          modalites.cartes.map((item, i) => i === index ? { ...item, [cle]: texte } : item)
+                          modalites.cartes.map((item, i) => i === index ? { ...item, [cle + suffixe]: texte } : item)
                         )} />
                     ))}
                   </Stack>
                 ))}
-                <ChampTexte label="Mention sous les cartes" value={modalites.mention} multiline
-                  onChange={(texte) => modifier("modalites", "mention", texte)} />
-                <ChampTexte label="Sur-titre du bloc devis" value={modalites.ctaSurTitre} required={false}
-                  onChange={(texte) => modifier("modalites", "ctaSurTitre", texte)} />
-                <ChampTexte label="Titre du bloc devis" value={modalites.ctaTitre}
-                  onChange={(texte) => modifier("modalites", "ctaTitre", texte)} />
-                <ChampTexte label="Sous-titre du bloc devis" value={modalites.ctaSousTitre} multiline required={false}
-                  onChange={(texte) => modifier("modalites", "ctaSousTitre", texte)} />
+                <ChampTexte label="Mention sous les cartes" value={modalites["mention" + suffixe] ?? ""} multiline
+                  onChange={(texte) => modifier("modalites", "mention" + suffixe, texte)} />
+                <ChampTexte label="Sur-titre du bloc devis" value={modalites["ctaSurTitre" + suffixe] ?? ""} required={false}
+                  onChange={(texte) => modifier("modalites", "ctaSurTitre" + suffixe, texte)} />
+                <ChampTexte label="Titre du bloc devis" value={modalites["ctaTitre" + suffixe] ?? ""}
+                  onChange={(texte) => modifier("modalites", "ctaTitre" + suffixe, texte)} />
+                <ChampTexte label="Sous-titre du bloc devis" value={modalites["ctaSousTitre" + suffixe] ?? ""} multiline required={false}
+                  onChange={(texte) => modifier("modalites", "ctaSousTitre" + suffixe, texte)} />
               </Stack>
             </Paper>
             <Paper sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack spacing={2}>
                 <Typography component="h2" variant="h6">Page Contact — Autres moyens de nous contacter</Typography>
-                <ChampTexte label="Titre de la colonne" value={contactPage.autresMoyensTitre} required={false}
-                  onChange={(texte) => modifier("contactPage", "autresMoyensTitre", texte)} />
-                <ChampTexte label="Sous-titre de la colonne" value={contactPage.autresMoyensSousTitre} required={false} multiline
-                  onChange={(texte) => modifier("contactPage", "autresMoyensSousTitre", texte)} />
-                <ChampTexte label="Titre WhatsApp" value={contactPage.whatsappTitre} required={false}
-                  onChange={(texte) => modifier("contactPage", "whatsappTitre", texte)} />
-                <ChampTexte label="Description WhatsApp" value={contactPage.whatsappDescription} required={false} multiline
-                  onChange={(texte) => modifier("contactPage", "whatsappDescription", texte)} />
-                <ChampTexte label="Titre email" value={contactPage.emailTitre} required={false}
-                  onChange={(texte) => modifier("contactPage", "emailTitre", texte)} />
-                <ChampTexte label="Description email" value={contactPage.emailDescription} required={false} multiline
-                  onChange={(texte) => modifier("contactPage", "emailDescription", texte)} />
-                <ChampTexte label="Titre téléphone" value={contactPage.appelTitre} required={false}
-                  onChange={(texte) => modifier("contactPage", "appelTitre", texte)} />
-                <ChampTexte label="Description téléphone" value={contactPage.appelDescription} required={false} multiline
-                  onChange={(texte) => modifier("contactPage", "appelDescription", texte)} />
+                <ChampTexte label="Titre de la colonne" value={contactPage["autresMoyensTitre" + suffixe] ?? ""} required={false}
+                  onChange={(texte) => modifier("contactPage", "autresMoyensTitre" + suffixe, texte)} />
+                <ChampTexte label="Sous-titre de la colonne" value={contactPage["autresMoyensSousTitre" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "autresMoyensSousTitre" + suffixe, texte)} />
+                <ChampTexte label="Titre WhatsApp" value={contactPage["whatsappTitre" + suffixe] ?? ""} required={false}
+                  onChange={(texte) => modifier("contactPage", "whatsappTitre" + suffixe, texte)} />
+                <ChampTexte label="Description WhatsApp" value={contactPage["whatsappDescription" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "whatsappDescription" + suffixe, texte)} />
+                <ChampTexte label="Titre email" value={contactPage["emailTitre" + suffixe] ?? ""} required={false}
+                  onChange={(texte) => modifier("contactPage", "emailTitre" + suffixe, texte)} />
+                <ChampTexte label="Description email" value={contactPage["emailDescription" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "emailDescription" + suffixe, texte)} />
+                <ChampTexte label="Titre téléphone" value={contactPage["appelTitre" + suffixe] ?? ""} required={false}
+                  onChange={(texte) => modifier("contactPage", "appelTitre" + suffixe, texte)} />
+                <ChampTexte label="Description téléphone" value={contactPage["appelDescription" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "appelDescription" + suffixe, texte)} />
               </Stack>
             </Paper>
             <Stack direction="row" spacing={2}>

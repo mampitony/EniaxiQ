@@ -19,13 +19,15 @@ import Divider from "@mui/material/Divider";
 import useScrollTrigger from "@mui/material/useScrollTrigger";
 import MenuIcon from "@mui/icons-material/Menu";
 import CloseIcon from "@mui/icons-material/Close";
-import { BFT_COLORS } from "@/themes/theme";
 import BrandMark from "@/components/common/BrandMark";
 import useSiteSettings from "@/hooks/useSiteSettings";
-import { CTA_DEVIS_LABEL, NAV_LINKS, ROUTES } from "@/lib/constants";
+import { LANGUES, nettoyerMarque, useLanguage } from "@/context/LanguageContext";
+import { NAV_LINKS, ROUTES } from "@/lib/constants";
+import { BFT_COLORS } from "@/themes/theme";
 
 function Logo() {
   const { general } = useSiteSettings();
+  const { pickLang, t } = useLanguage();
 
   return (
     <Stack
@@ -34,7 +36,7 @@ function Logo() {
       direction="row"
       alignItems="center"
       spacing={1.25}
-      aria-label={`${general.nomEntreprise} – Retour à l'accueil`}
+      aria-label={`${nettoyerMarque(general.nomEntreprise)} – ${t("nav.ariaAccueil")}`}
       sx={{ flexShrink: 0 }}
     >
       <BrandMark />
@@ -49,9 +51,9 @@ function Logo() {
             maxWidth: { xs: 170, sm: 300 },
           }}
         >
-          {general.nomEntreprise}
+          {nettoyerMarque(general.nomEntreprise)}
         </Typography>
-        {general.sousTitre && (
+        {pickLang(general, "sousTitre") && (
           <Typography
             noWrap
             sx={{
@@ -63,7 +65,7 @@ function Logo() {
               maxWidth: 300,
             }}
           >
-            {general.sousTitre}
+            {pickLang(general, "sousTitre")}
           </Typography>
         )}
       </Box>
@@ -71,8 +73,56 @@ function Logo() {
   );
 }
 
+// Sélecteur de langue FR | EN : un clic suffit, sans rechargement de page.
+function SelecteurLangue() {
+  const { lang, setLang } = useLanguage();
+
+  return (
+    <Stack
+      direction="row"
+      role="group"
+      aria-label="Langue / Language"
+      sx={{
+        border: "1px solid rgba(255, 255, 255, 0.25)",
+        borderRadius: 999,
+        p: "2px",
+        flexShrink: 0,
+      }}
+    >
+      {LANGUES.map(({ code, label }) => (
+        <Box
+          component="button"
+          key={code}
+          type="button"
+          onClick={() => setLang(code)}
+          aria-pressed={lang === code}
+          sx={{
+            border: 0,
+            cursor: "pointer",
+            px: 1.1,
+            py: 0.3,
+            borderRadius: 999,
+            fontSize: "0.75rem",
+            fontWeight: 700,
+            letterSpacing: "0.04em",
+            lineHeight: 1.6,
+            bgcolor: lang === code ? BFT_COLORS.gold : "transparent",
+            color: lang === code ? BFT_COLORS.navy : "rgba(255, 255, 255, 0.85)",
+            transition: "background-color .15s ease, color .15s ease",
+            "&:hover": { color: lang === code ? BFT_COLORS.navy : "#fff" },
+            "&:focus-visible": { outline: `2px solid ${BFT_COLORS.gold}`, outlineOffset: 1 },
+          }}
+        >
+          {label}
+        </Box>
+      ))}
+    </Stack>
+  );
+}
+
 export default function Navbar() {
   const { general } = useSiteSettings();
+  const { t } = useLanguage();
   const pathname = usePathname();
   const [ouvert, setOuvert] = useState(false);
   // Vrai dès que la page défile : on ajoute alors une ombre pour détacher la barre du contenu.
@@ -126,9 +176,13 @@ export default function Navbar() {
                   "&:hover": { color: BFT_COLORS.gold, bgcolor: "rgba(255, 255, 255, 0.06)" },
                 }}
               >
-                {lien.label}
+                {t(`nav.${lien.cle}`)}
               </Button>
             ))}
+
+            <Box sx={{ ml: 1, display: "flex", alignItems: "center" }}>
+              <SelecteurLangue />
+            </Box>
 
             <Button
               component={Link}
@@ -137,14 +191,14 @@ export default function Navbar() {
               color="secondary"
               sx={{ ml: 1.5, fontWeight: 700 }}
             >
-              {CTA_DEVIS_LABEL}
+              {t("ctaDevis")}
             </Button>
           </Stack>
 
           {/* Bouton menu mobile */}
           <IconButton
             onClick={() => setOuvert(true)}
-            aria-label="Ouvrir le menu"
+            aria-label={t("nav.ouvrirMenu")}
             sx={{ display: { xs: "inline-flex", md: "none" }, color: "#fff" }}
           >
             <MenuIcon />
@@ -171,9 +225,9 @@ export default function Navbar() {
       >
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ p: 2 }}>
           <Typography noWrap sx={{ fontWeight: 700, maxWidth: 220 }}>
-            {general.nomEntreprise}
+            {nettoyerMarque(general.nomEntreprise)}
           </Typography>
-          <IconButton onClick={fermer} aria-label="Fermer le menu" sx={{ color: "#fff" }}>
+          <IconButton onClick={fermer} aria-label={t("nav.fermerMenu")} sx={{ color: "#fff" }}>
             <CloseIcon />
           </IconButton>
         </Stack>
@@ -189,7 +243,7 @@ export default function Navbar() {
               sx={{ borderRadius: 2 }}
             >
               <ListItemText
-                primary={lien.label}
+                primary={t(`nav.${lien.cle}`)}
                 slotProps={{
                   primary: {
                     sx: {
@@ -204,6 +258,7 @@ export default function Navbar() {
         </List>
 
         <Box sx={{ p: 2, mt: "auto" }}>
+          <SelecteurLangue />
           <Button
             component={Link}
             href={ROUTES.contact}
@@ -212,9 +267,9 @@ export default function Navbar() {
             color="secondary"
             fullWidth
             size="large"
-            sx={{ fontWeight: 700 }}
+            sx={{ fontWeight: 700, mt: 2 }}
           >
-            {CTA_DEVIS_LABEL}
+            {t("ctaDevis")}
           </Button>
         </Box>
       </Drawer>

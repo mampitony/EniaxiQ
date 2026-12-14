@@ -352,7 +352,17 @@ export default function AdminDashboard() {
                 autoComplete: "off",
                 aide: "Affiché sous le nom dans la barre de navigation. Vide = masqué.",
               })}
+              {champ("sousTitre_en", {
+                label: "Sous-titre anglais (facultatif)",
+                autoComplete: "off",
+                aide: "Version anglaise affichée quand le site est en EN. Vide = français.",
+              })}
               {champ("slogan", { label: "Slogan", required: true, autoComplete: "off" })}
+              {champ("slogan_en", {
+                label: "Slogan anglais (facultatif)",
+                autoComplete: "off",
+                aide: "Version anglaise affichée quand le site est en EN. Vide = français.",
+              })}
               <Box sx={{ gridColumn: { md: "1 / -1" } }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
                   Logo (facultatif)
@@ -440,6 +450,11 @@ export default function AdminDashboard() {
                   label: "Texte du pied de page (facultatif)",
                   autoComplete: "off",
                   aide: "Ex. Tous droits réservés.",
+                })}
+                {champ("texteFooter_en", {
+                  label: "Texte du pied de page anglais (facultatif)",
+                  autoComplete: "off",
+                  aide: "Version anglaise affichée quand le site est en EN. Vide = français.",
                 })}
               </Box>
             </SectionFormulaire>
