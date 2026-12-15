@@ -81,7 +81,7 @@ export function construireLiens(general) {
   return {
     telephoneLien: `tel:${numeroTelephone}`,
     whatsappLien: `https://wa.me/${numeroWhatsapp}`,
-    emailLien: `mailto:${String(general?.email ?? "").trim()}`,
+    emailLien: `mailto:${String(general?.email ?? "").trim().replace(/^mailto:/i, "")}`,
     adresseLien: adresse
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`
       : "",

@@ -39,7 +39,8 @@ function CarteContact({ icone, titre, description, label, href, couleur, fond, e
         {description && <Typography sx={{ color: "#475569", mt: 0.5 }}>{description}</Typography>}
         <MuiLink href={href} target={externe ? "_blank" : undefined}
           rel={externe ? "noopener noreferrer" : undefined}
-          underline="always" sx={{ display: "inline-block", mt: 0.5, fontWeight: 700 }}>
+          underline="always"
+          sx={{ display: "inline-block", mt: 0.5, fontWeight: 700, cursor: "pointer" }}>
           {label}
         </MuiLink>
       </Box>

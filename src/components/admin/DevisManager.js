@@ -10,6 +10,7 @@ import { STATUTS_DEVIS } from "@/lib/constants";
 import {
   deleteDevis, getAllDevis, LIBELLES_STATUTS_DEVIS, updateDevisStatut,
 } from "@/lib/firebase/devis";
+import DevisGeneratorModal from "@/components/admin/DevisGeneratorModal";
 
 const STATUTS = Object.entries(LIBELLES_STATUTS_DEVIS);
 const FORMAT_DATE = new Intl.DateTimeFormat("fr-FR", {
@@ -61,6 +62,7 @@ export default function DevisManager() {
   const [filtre, setFiltre] = useState("");
   const [detail, setDetail] = useState(null);
   const [suppression, setSuppression] = useState(null);
+  const [devisModal, setDevisModal] = useState(null); // null = fermé, {} = nouveau, demande = pré-rempli
   const [operation, setOperation] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -108,6 +110,13 @@ export default function DevisManager() {
     );
   }
 
+  function marquerDevisTraite(id) {
+    setDemandes((liste) => liste.map((demande) =>
+      demande.id === id ? { ...demande, statut: STATUTS_DEVIS.TRAITE } : demande
+    ));
+    setMessage({ severity: "success", texte: "Demande marquée comme « Devis envoyé »." });
+  }
+
   function confirmerSuppression() {
     const { id } = suppression;
     return executer(
@@ -125,7 +134,10 @@ export default function DevisManager() {
 
   return (
     <Stack spacing={3}>
-      <Typography component="h1" variant="h4">Demandes de devis</Typography>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} justifyContent="space-between">
+        <Typography component="h1" variant="h4">Demandes de devis</Typography>
+        <Button variant="contained" onClick={() => setDevisModal({})}>+ Nouveau devis</Button>
+      </Stack>
       {message && <Alert severity={message.severity}>{message.texte}</Alert>}
       {loading && <CircularProgress size={24} aria-label="Chargement des demandes" />}
       {erreurLecture && (
@@ -198,6 +210,9 @@ export default function DevisManager() {
                       </TableCell>
                       <TableCell>
                         <Stack spacing={0.5} alignItems="flex-start">
+                          <Button size="small" variant="outlined" onClick={() => setDevisModal(demande)}>
+                            Générer un devis
+                          </Button>
                           <Button size="small" onClick={() => setDetail(demande)}>Voir le message</Button>
                           <Button size="small" color="error" disabled={Boolean(operation)} onClick={() => setSuppression(demande)}>
                             Supprimer
@@ -222,6 +237,15 @@ export default function DevisManager() {
         </DialogContent>
         <DialogActions><Button onClick={() => setDetail(null)}>Fermer</Button></DialogActions>
       </Dialog>
+
+      {devisModal !== null && (
+        <DevisGeneratorModal
+          open
+          onClose={() => setDevisModal(null)}
+          demande={devisModal.id ? devisModal : null}
+          onTraite={marquerDevisTraite}
+        />
+      )}
 
       <Dialog open={Boolean(suppression)} onClose={() => { if (!operation) setSuppression(null); }} aria-labelledby="titre-suppression">
         <DialogTitle id="titre-suppression">Supprimer cette demande ?</DialogTitle>

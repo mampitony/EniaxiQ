@@ -34,8 +34,9 @@ const lienSx = {
   gap: 1,
   color: "rgba(255, 255, 255, 0.75)",
   fontSize: "0.95rem",
+  cursor: "pointer",
   transition: "color 0.2s",
-  "&:hover": { color: BFT_COLORS.gold },
+  "&:hover": { color: BFT_COLORS.gold, textDecoration: "underline" },
 };
 
 export default function Footer() {
