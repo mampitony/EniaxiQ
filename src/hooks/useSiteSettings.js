@@ -13,6 +13,7 @@ import {
   observerContenu,
 } from "@/lib/firebase/settings";
 import { GENERAL_DEFAUT, PARAMETRES_DOCS } from "@/lib/constants";
+import { useLanguage } from "@/context/LanguageContext";
 
 /**
  * Informations générales du site (collection `parametres_site`, document `general`).
@@ -139,4 +140,24 @@ export function useModalites() {
 
 export function useContactPage() {
   return useDocumentContenu(CONTACT_PAGE_DOC, DEFAULT_SETTINGS.contactPage);
+}
+
+/**
+ * Lien WhatsApp complet : `https://wa.me/<numero>?text=<message pré-rempli>`.
+ * Le message vient de `contactPage.whatsappMessagePredefini` (ou `*_en` selon la
+ * langue active) et se modifie depuis /admin/contenu — aucun texte en dur ici.
+ */
+export function useWhatsAppLien() {
+  const { general } = useSiteSettings();
+  const { donnees: contactPage } = useContactPage();
+  const { pickLang } = useLanguage();
+
+  return useMemo(() => {
+    const numero = String(general?.whatsapp ?? "")
+      .replace(/\D/g, "")
+      .replace(/^00/, "");
+    if (!numero) return "";
+    const message = String(pickLang(contactPage, "whatsappMessagePredefini") ?? "").trim();
+    return `https://wa.me/${numero}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+  }, [general?.whatsapp, contactPage, pickLang]);
 }

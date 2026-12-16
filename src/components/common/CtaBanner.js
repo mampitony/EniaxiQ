@@ -7,7 +7,7 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import useSiteSettings from "@/hooks/useSiteSettings";
+import useSiteSettings, { useWhatsAppLien } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/context/LanguageContext";
 import { ROUTES } from "@/lib/constants";
 
@@ -27,6 +27,7 @@ export default function CtaBanner({
   description,
 }) {
   const { liens } = useSiteSettings();
+  const whatsappHref = useWhatsAppLien();
   const { t } = useLanguage();
 
   const texteSurTitre = surTitre === undefined ? t("ctaSurTitre") : surTitre;
@@ -80,7 +81,7 @@ export default function CtaBanner({
         {t("ctaDevis")}
       </Button>
       <Button
-        href={liens.whatsappLien}
+        href={whatsappHref || liens.whatsappLien}
         target="_blank"
         rel="noopener noreferrer"
         variant="outlined"

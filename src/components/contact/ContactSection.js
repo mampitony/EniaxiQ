@@ -14,7 +14,7 @@ import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import QuoteForm from "@/components/devis/QuoteForm";
-import useSiteSettings, { useContactPage } from "@/hooks/useSiteSettings";
+import useSiteSettings, { useContactPage, useWhatsAppLien } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/context/LanguageContext";
 
 function FormulaireAvecOffre() {
@@ -51,6 +51,7 @@ function CarteContact({ icone, titre, description, label, href, couleur, fond, e
 export default function ContactSection() {
   const { general, liens } = useSiteSettings();
   const { donnees: contactPage } = useContactPage();
+  const whatsappHref = useWhatsAppLien();
   const { pickLang, t } = useLanguage();
 
   return (
@@ -89,7 +90,7 @@ export default function ContactSection() {
             <Stack spacing={1.2}>
               <CarteContact icone={<WhatsAppIcon />} couleur="#16a34a" fond="#dcfce7"
                 titre={pickLang(contactPage, "whatsappTitre")} description={pickLang(contactPage, "whatsappDescription")}
-                label={general.whatsapp} href={liens.whatsappLien} externe />
+                label={general.whatsapp} href={whatsappHref || liens.whatsappLien} externe />
               <CarteContact icone={<EmailOutlinedIcon />} couleur="#1d63dc" fond="#dbeafe"
                 titre={pickLang(contactPage, "emailTitre")} description={pickLang(contactPage, "emailDescription")}
                 label={general.email} href={liens.emailLien} />

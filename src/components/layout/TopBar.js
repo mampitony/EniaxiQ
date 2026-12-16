@@ -7,7 +7,7 @@ import MuiLink from "@mui/material/Link";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import { BFT_COLORS } from "@/themes/theme";
-import useSiteSettings from "@/hooks/useSiteSettings";
+import useSiteSettings, { useWhatsAppLien } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/context/LanguageContext";
 
 const linkSx = {
@@ -22,6 +22,7 @@ const linkSx = {
 
 export default function TopBar() {
   const { general, liens } = useSiteSettings();
+  const whatsappHref = useWhatsAppLien();
   const { t } = useLanguage();
 
   return (
@@ -40,7 +41,7 @@ export default function TopBar() {
         >
           <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 3 }}>
             <MuiLink
-              href={liens.whatsappLien}
+              href={whatsappHref || liens.whatsappLien}
               target="_blank"
               rel="noopener noreferrer"
               underline="none"

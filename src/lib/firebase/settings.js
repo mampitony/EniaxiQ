@@ -215,6 +215,10 @@ export const DEFAULT_SETTINGS = {
     appelTitre_en: "Direct call & Response time",
     appelDescription: "Nous répondons sous 24 heures ouvrées.",
     appelDescription_en: "We reply within 24 business hours.",
+    whatsappMessagePredefini:
+      "Bonjour Brothers of Future Tech (BFT), je viens de visiter votre site web et j'aimerais échanger avec vous concernant vos services informatiques (infogérance, support IT ou Microsoft 365).",
+    whatsappMessagePredefini_en:
+      "Hello Brothers of Future Tech (BFT), I just visited your website and would like to discuss your IT services (managed services, IT support, or Microsoft 365).",
   },
 };
 

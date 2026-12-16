@@ -326,6 +326,8 @@ export default function ContenuEditor() {
                   onChange={(texte) => modifier("contactPage", "whatsappTitre" + suffixe, texte)} />
                 <ChampTexte label="Description WhatsApp" value={contactPage["whatsappDescription" + suffixe] ?? ""} required={false} multiline
                   onChange={(texte) => modifier("contactPage", "whatsappDescription" + suffixe, texte)} />
+                <ChampTexte label="Message pré-rempli WhatsApp" value={contactPage["whatsappMessagePredefini" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "whatsappMessagePredefini" + suffixe, texte)} />
                 <ChampTexte label="Titre email" value={contactPage["emailTitre" + suffixe] ?? ""} required={false}
                   onChange={(texte) => modifier("contactPage", "emailTitre" + suffixe, texte)} />
                 <ChampTexte label="Description email" value={contactPage["emailDescription" + suffixe] ?? ""} required={false} multiline

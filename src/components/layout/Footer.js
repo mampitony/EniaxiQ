@@ -15,7 +15,7 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import { BFT_COLORS } from "@/themes/theme";
 import BrandMark from "@/components/common/BrandMark";
-import useSiteSettings from "@/hooks/useSiteSettings";
+import useSiteSettings, { useWhatsAppLien } from "@/hooks/useSiteSettings";
 import { nettoyerMarque, useLanguage } from "@/context/LanguageContext";
 import { NAV_LINKS } from "@/lib/constants";
 
@@ -41,6 +41,7 @@ const lienSx = {
 
 export default function Footer() {
   const { general, liens } = useSiteSettings();
+  const whatsappHref = useWhatsAppLien();
   const { lang, pickLang, t } = useLanguage();
   const valeurs = t("valeurs");
   const [annee, setAnnee] = useState(2026);
@@ -118,7 +119,7 @@ export default function Footer() {
                 {general.telephone}
               </MuiLink>
               <MuiLink
-                href={liens.whatsappLien}
+                href={whatsappHref || liens.whatsappLien}
                 target="_blank"
                 rel="noopener noreferrer"
                 underline="none"
