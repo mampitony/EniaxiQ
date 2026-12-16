@@ -169,9 +169,9 @@ function dessinerPiedPage(doc, langue, numeroPage) {
  * @param {string} [devis.serviceTitre]
  * @param {Array<{designation:string, quantite:number, prixUnitaire:number}>} devis.lignes
  * @param {string} [devis.message]
- * @param {string} [nomFichier] nom du fichier téléchargé (défaut : `${numero}.pdf`)
+ * @param {number} [devis.tauxTva] 0 = facturation HT internationale (défaut : 20 %)
  */
-export async function genererPdfDevis(devis, nomFichier) {
+export async function construireDocDevis(devis) {
   const { jsPDF } = await import("jspdf");
   const langue = devis.langue === "en" ? "en" : "fr";
   const L = LIBELLES_DEVIS[langue];
@@ -356,8 +356,8 @@ export async function genererPdfDevis(devis, nomFichier) {
   const conditions = tauxTva === 0
     ? L.conditions.map((c, i) => (i === 1
         ? (langue === "en"
-            ? "International billing excl. tax — VAT not applicable."
-            : "Facturation internationale hors taxes — TVA non applicable.")
+            ? "International B2B service — Billing excl. tax (HT)."
+            : "Prestation B2B internationale — Facturation Hors Taxes (HT).")
         : c))
     : L.conditions;
 
@@ -412,5 +412,21 @@ export async function genererPdfDevis(devis, nomFichier) {
     dessinerPiedPage(doc, langue, `${i}/${pages}`);
   }
 
+  return doc;
+}
+
+/**
+ * Génère et télécharge le PDF du devis.
+ */
+export async function genererPdfDevis(devis, nomFichier) {
+  const doc = await construireDocDevis(devis);
   doc.save(nomFichier || `${devis.numero}.pdf`);
+}
+
+/**
+ * Génère le PDF du devis et retourne son data URI (pour pièce jointe email).
+ */
+export async function genererPdfDataUri(devis) {
+  const doc = await construireDocDevis(devis);
+  return doc.output("datauristring");
 }

@@ -13,9 +13,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import SendIcon from "@mui/icons-material/Send";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import emailjs from "@emailjs/browser";
 import useServices from "@/hooks/useServices";
 import { creerDemandeDevis as ajouterDevis } from "@/lib/firebase/devis";
+import { envoyerEmailDevis, envelopperHtmlBft } from "@/lib/email/sendDevisEmail";
 import { BFT_COLORS } from "@/themes/theme";
 import useSiteSettings, { useTarifs, useWhatsAppLien } from "@/hooks/useSiteSettings";
 import { serviceEnLangue, useLanguage } from "@/context/LanguageContext";
@@ -100,7 +100,7 @@ function formatServiceLabel(rawTitle) {
 
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function envoyerEmailDevis(demande) {
+async function envoyerNotificationAdmin(demande) {
   // API Web3Forms : https://docs.web3forms.com/getting-started/api-reference
   const reponse = await fetch("https://api.web3forms.com/submit", {
     method: "POST",
@@ -130,38 +130,67 @@ async function envoyerEmailDevis(demande) {
   }
 }
 
-// Identifiants EmailJS (surchargeables via variables d'environnement NEXT_PUBLIC_*).
-const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "service_znaj1zv";
-const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "template_c0g4gxj";
-const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "Zt1KB1_QyC60C9YHh";
-
 const COUVERTURE_LIBELLES = {
   fr: { "part-time": "Part-time 4h/j", "full-time": "Full-time 8h/j", extended: "Extended 12h/j", "24-7": "24h/24 7j/7" },
   en: { "part-time": "Part-time", "full-time": "Full-time", extended: "Extended", "24-7": "24/7" },
 };
 
+function genererNumeroDevis() {
+  const annee = new Date().getFullYear();
+  const suffixe = String(Math.floor(Math.random() * 900) + 100);
+  return `BFT-${annee}-${suffixe}`;
+}
+
 /**
  * Envoie au client le récapitulatif de sa demande dès la soumission du
- * formulaire (en arrière-plan, sans bloquer l'UX). Texte brut uniquement :
- * le template EmailJS se charge du HTML et du pied de page.
+ * formulaire (en arrière-plan, sans bloquer l'UX), avec le devis officiel
+ * joint en PDF quand l'estimation est complète. Passe par /api/send-devis
+ * (Resend, Cloudflare Pages) avec repli automatique sur EmailJS en local.
  */
-function envoyerRecapEmailClient(demande, langue, totalEstime) {
+async function envoyerRecapEmailClient(demande, langue, totalEstime) {
   const en = langue === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "fr-FR", { maximumFractionDigits: 0 });
+  const couvertureTxt = COUVERTURE_LIBELLES[en ? "en" : "fr"][demande.couverture] ?? demande.couverture;
   const servicesTxt = (demande.servicesSelectionnes ?? [])
     .map((s) => formatServiceLabel(s.titre)).filter(Boolean).join(", ") || "—";
-  const couvertureTxt = COUVERTURE_LIBELLES[en ? "en" : "fr"][demande.couverture] ?? demande.couverture;
 
-  const details = [
-    `${en ? "Services" : "Services"} : ${servicesTxt}`,
-    `${en ? "Level" : "Niveau"} : ${demande.complexite || "—"}`,
-    `${en ? "Users / workstations" : "Utilisateurs / postes"} : ${demande.nbUsers || 0}`,
-    `${en ? "Network equipment" : "Équipements réseau"} : ${demande.nbReseau || 0}`,
-    `${en ? "Servers / storage" : "Serveurs & stockage"} : ${demande.nbServeurs || 0}`,
-    `${en ? "Coverage" : "Couverture"} : ${couvertureTxt}`,
-  ];
+  // Devis minimal pour la pièce jointe PDF : une ligne par service, montant = estimation HT.
+  let devis = null;
+  if (totalEstime > 0) {
+    const libelles = (demande.servicesSelectionnes ?? [])
+      .map((s) => formatServiceLabel(s.titre)).filter(Boolean);
+    const cibles = libelles.length ? libelles : [en ? "Quote request" : "Demande de devis"];
+    const totalCentimes = Math.round(totalEstime * 100);
+    const partCentimes = Math.floor(totalCentimes / cibles.length);
+    let cumul = 0;
+    devis = {
+      langue: en ? "en" : "fr",
+      devise: "EUR",
+      numero: genererNumeroDevis(),
+      date: new Date(),
+      validiteJours: 30,
+      client: {
+        nom: demande.nom,
+        entreprise: demande.entreprise,
+        email: demande.email,
+        telephone: demande.telephone,
+      },
+      serviceTitre: demande.serviceTitre || "",
+      lignes: cibles.map((titre, index) => {
+        const centimes = index === cibles.length - 1 ? totalCentimes - cumul : partCentimes;
+        cumul += centimes;
+        return { designation: titre, quantite: 1, prixUnitaire: centimes / 100 };
+      }),
+      message: "",
+      tauxTva: 0,
+    };
+  }
 
-  const message = [
+  const sujet = en
+    ? "Quote request received — Brothers of Future Tech"
+    : "Demande de devis reçue — Brothers of Future Tech";
+
+  const texte = [
     en ? `Hello ${demande.nom},` : `Bonjour ${demande.nom},`,
     "",
     en
@@ -169,34 +198,65 @@ function envoyerRecapEmailClient(demande, langue, totalEstime) {
       : "Nous confirmons la bonne réception de votre demande de devis chez Brothers of Future Tech (BFT).",
     "",
     en ? "YOUR REQUEST" : "VOTRE DEMANDE",
-    ...details.map((d) => `• ${d}`),
-    demande.message ? `• ${en ? "Message" : "Votre besoin"} : ${demande.message}` : "",
+    `• ${en ? "Services" : "Services"} : ${servicesTxt}`,
+    `• ${en ? "Level" : "Niveau"} : ${demande.complexite || "—"} · ${en ? "Users" : "Postes"} : ${demande.nbUsers || 0} · ${en ? "Network" : "Réseau"} : ${demande.nbReseau || 0} · ${en ? "Servers" : "Serveurs"} : ${demande.nbServeurs || 0} · ${en ? "Coverage" : "Couverture"} : ${couvertureTxt}`,
     "",
     ...(totalEstime > 0
       ? [
-          en ? "INDICATIVE BUDGET ESTIMATE" : "ESTIMATION BUDGETAIRE INDICATIVE",
-          `• ${fmt(totalEstime)} € HT${en ? " / month" : " / mois"}`,
-          en
-            ? "Indicative amount excl. tax — our technical team will validate your environment and send you the official PDF quote within 24 business hours."
-            : "Montant indicatif hors taxes — notre équipe technique va valider votre environnement et vous transmettre le devis officiel PDF sous 24h ouvrées.",
+          `${en ? "Indicative budget estimate" : "Estimation budgétaire indicative"} : ${fmt(totalEstime)} € HT${en ? " / month" : " / mois"}`,
+          devis
+            ? (en
+                ? "Our official quote is attached to this email as a PDF — please review it at your convenience."
+                : "Notre devis officiel vous est joint à cet email au format PDF — nous vous invitons à le consulter.")
+            : "",
         ]
       : []),
     "",
     en
-      ? "Do not hesitate to reply to this email if you have any questions."
-      : "N'hésitez pas à répondre à cet email pour toute question.",
+      ? "Our technical team will validate your environment and send you the official detailed quote within 24 business hours. WhatsApp : +261 34 33 863 55"
+      : "Notre équipe technique va valider votre environnement et vous transmettre le devis officiel détaillé sous 24h ouvrées. WhatsApp : +261 34 33 863 55",
     "",
     "Brothers of Future Tech",
   ].filter((ligne, i, arr) => ligne !== "" || arr[i - 1] !== "").join("\n");
 
-  return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-    to_email: demande.email,
-    to_name: demande.nom,
-    subject: en
-      ? "Quote request received — Brothers of Future Tech"
-      : "Demande de devis reçue — Brothers of Future Tech",
-    message,
-  }, { publicKey: EMAILJS_PUBLIC_KEY });
+  // Version HTML avec les couleurs BFT (bleu nuit / doré).
+  const lignesHtml = [
+    `<p>${en ? `Hello ${demande.nom},` : `Bonjour ${demande.nom},`}</p>`,
+    `<p>${en
+      ? "We confirm receipt of your quote request at <strong>Brothers of Future Tech (BFT)</strong>."
+      : "Nous confirmons la bonne réception de votre demande de devis chez <strong>Brothers of Future Tech (BFT)</strong>."}</p>`,
+    `<h3 style="color:#0f172a;margin:18px 0 8px;">${en ? "YOUR REQUEST" : "VOTRE DEMANDE"}</h3>`,
+    `<ul style="margin:0;padding-left:20px;">`,
+    `<li><strong>${en ? "Services" : "Services"}</strong> : ${servicesTxt}</li>`,
+    `<li><strong>${en ? "Level" : "Niveau"}</strong> : ${demande.complexite || "—"} · <strong>${en ? "Users" : "Postes"}</strong> : ${demande.nbUsers || 0} · <strong>${en ? "Network" : "Réseau"}</strong> : ${demande.nbReseau || 0} · <strong>${en ? "Servers" : "Serveurs"}</strong> : ${demande.nbServeurs || 0} · <strong>${en ? "Coverage" : "Couverture"}</strong> : ${couvertureTxt}</li>`,
+    `</ul>`,
+    ...(totalEstime > 0
+      ? [
+          `<div style="margin:16px 0;padding:14px 18px;background:#fffbeb;border:1px solid #f5b800;border-radius:8px;">`,
+          `<strong>${en ? "Indicative budget estimate" : "Estimation budgétaire indicative"} :</strong> `,
+          `<span style="font-size:18px;color:#b45309;font-weight:bold;">${fmt(totalEstime)} € HT${en ? " / month" : " / mois"}</span>`,
+          devis
+            ? `<div style="margin-top:8px;color:#92400e;">${en
+                ? "Our official quote is attached to this email as a PDF — please review it at your convenience."
+                : "Notre devis officiel vous est joint à cet email au format PDF — nous vous invitons à le consulter."}</div>`
+            : "",
+          `</div>`,
+        ]
+      : []),
+    `<p>${en
+      ? "Our technical team will validate your environment and send you the official detailed quote within 24 business hours. WhatsApp : <strong>+261 34 33 863 55</strong>"
+      : "Notre équipe technique va valider votre environnement et vous transmettre le devis officiel détaillé sous 24h ouvrées. WhatsApp : <strong>+261 34 33 863 55</strong>"}</p>`,
+    `<p style="color:#64748b;">Brothers of Future Tech</p>`,
+  ].join("\n");
+
+  return envoyerEmailDevis({
+    toEmail: demande.email,
+    toName: demande.nom,
+    subject: sujet,
+    text: texte,
+    html: envelopperHtmlBft(lignesHtml, { en }),
+    devis,
+  });
 }
 
 function valider(valeurs, t) {
@@ -439,7 +499,7 @@ export default function QuoteForm({
       return;
     }
 
-    void envoyerEmailDevis(demande).catch(() => {
+    void envoyerNotificationAdmin(demande).catch(() => {
       console.warn("[QuoteForm] Devis enregistré dans Firestore. Notification email indisponible.");
     });
     // Récapitulatif client par EmailJS (arrière-plan, ne bloque pas l'UX).

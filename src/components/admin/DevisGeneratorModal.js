@@ -9,19 +9,14 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import EmailIcon from "@mui/icons-material/Email";
-import emailjs from "@emailjs/browser";
-import { genererPdfDevis, LIBELLES_DEVIS } from "@/lib/devisPdf";
+import { construireDocDevis, genererPdfDevis, LIBELLES_DEVIS } from "@/lib/devisPdf";
+import { envoyerEmailDevis, envelopperHtmlBft } from "@/lib/email/sendDevisEmail";
 import { updateDevisStatut } from "@/lib/firebase/devis";
 import { useTarifs } from "@/hooks/useSiteSettings";
 import useServices from "@/hooks/useServices";
 import { STATUTS_DEVIS } from "@/lib/constants";
 
 const TAUX_TVA = 0.2;
-
-// Identifiants EmailJS (surchargeables via variables d'environnement NEXT_PUBLIC_*).
-const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "service_znaj1zv";
-const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "template_c0g4gxj";
-const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "Zt1KB1_QyC60C9YHh";
 
 const TRADUCTIONS = {
   fr: {
@@ -239,6 +234,18 @@ function normaliserNumero(numero) {
   return chiffres ? chiffres.padStart(2, "0") : "";
 }
 
+// Nom de service normalisé pour les lignes du devis : sans préfixe
+// numérique, casse de phrase et acronymes (IT, Microsoft 365, Cloud).
+function formaterNomService(rawTitre) {
+  const sansNumero = String(rawTitre ?? "").replace(/^\d+\s*[·•\-–.:]?\s*/g, "");
+  const phrase = sansNumero.toLowerCase();
+  const capitee = phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  return capitee
+    .replace(/\bit\b/g, "IT")
+    .replace(/\bmicrosoft 365\b/g, "Microsoft 365")
+    .replace(/\bcloud\b/g, "Cloud");
+}
+
 function ligneVide(designation = "") {
   return { designation, quantite: 1, prixUnitaire: 0 };
 }
@@ -271,64 +278,83 @@ function formaterMontant(montant, devise, langue) {
   }).format(montant);
 }
 
-// Récapitulatif en texte brut injecté dans le template EmailJS (`{{message}}`).
-// Pas de HTML : EmailJS échappe les balises. La signature et les coordonnées
-// sont déjà dans le pied de page du template.
+// Message allégé : le devis officiel PDF joint à l'email fait le travail
+// visuel — on se contente d'introduire, du total HT et du contact WhatsApp.
+// Texte brut : EmailJS échappe les balises.
 function construireMessageEmail(devis, lignes, totaux) {
   const langue = devis.langue === "en" ? "en" : "fr";
   const L = LIBELLES_DEVIS[langue];
   const fmt = (m) => formaterMontant(m, devis.devise, langue);
-  const separateur = "────────────────────────────────────────";
-
-  const blocClient = [
-    devis.client.entreprise ? `${L.entreprise} : ${devis.client.entreprise}` : "",
-    devis.client.email || "",
-    devis.client.telephone || "",
-  ].filter(Boolean).join("\n");
-
-  const lignesTexte = lignes.map((l) =>
-    `• ${l.designation}\n  ${l.quantite} × ${fmt(l.prixUnitaire)} = ${fmt(l.quantite * l.prixUnitaire)}`
-  ).join("\n");
-
   const libelleTva = devis.tauxTva === 0
     ? (langue === "en" ? "VAT 0%" : "TVA 0 %")
     : L.tva;
 
   const intro = langue === "en"
-    ? `Hello ${devis.client.nom || ""},\n\nPlease find our official quote ${devis.numero} for ${devis.client.entreprise || devis.client.nom || ""}. It is valid for ${devis.validiteJours} days.`
-    : `Bonjour ${devis.client.nom || ""},\n\nVeuillez trouver notre devis officiel ${devis.numero} pour ${devis.client.entreprise || devis.client.nom || ""}. Il est valable ${devis.validiteJours} jours.`;
+    ? `Hello ${devis.client.nom || ""},\n\nPlease find your official quote ${devis.numero} from Brothers of Future Tech (BFT) attached to this email as a PDF. It is valid for ${devis.validiteJours} days.`
+    : `Bonjour ${devis.client.nom || ""},\n\nVeuillez trouver votre devis officiel ${devis.numero} de Brothers of Future Tech (BFT) ci-joint à cet email au format PDF. Il est valable ${devis.validiteJours} jours.`;
 
   return [
     intro,
     "",
-    blocClient,
     devis.serviceTitre ? `${L.serviceDemande} : ${devis.serviceTitre}` : "",
-    "",
-    separateur,
-    L.designation.toUpperCase(),
-    separateur,
-    lignesTexte,
     "",
     `${L.totalHt.padEnd(20, " ")} ${fmt(totaux.totalHt)}`,
     `${libelleTva.padEnd(20, " ")} ${fmt(totaux.tva)}`,
     `${L.totalTtc.padEnd(20, " ")} ${fmt(totaux.totalTtc)}`,
     "",
-    devis.message ? `${L.message} :\n${devis.message}` : "",
-    devis.message ? "" : "",
-    separateur,
-    L.slaTitre.toUpperCase(),
-    separateur,
-    ...L.sla.map((s) => `• ${s}`),
-    "",
-    separateur,
-    L.conditionsTitre.toUpperCase(),
-    separateur,
-    ...L.conditions.map((c) => `• ${c}`),
-    "",
     langue === "en"
-      ? "The detailed quote is attached as a PDF."
-      : "Le devis détaillé est joint en PDF.",
+      ? "Our technical team remains at your disposal for any question — WhatsApp : +261 34 33 863 55"
+      : "Notre équipe technique reste à votre disposition pour toute question — WhatsApp : +261 34 33 863 55",
+    "",
+    "Brothers of Future Tech",
   ].filter((ligne, i, arr) => ligne !== "" || arr[i - 1] !== "").join("\n");
+}
+
+// Version HTML du même message (bleu nuit / doré via envelopperHtmlBft),
+// utilisée par Resend qui accepte du vrai HTML.
+function construireHtmlEmailDevis(devis, lignes, totaux) {
+  const langue = devis.langue === "en" ? "en" : "fr";
+  const L = LIBELLES_DEVIS[langue];
+  const fmt = (m) => formaterMontant(m, devis.devise, langue);
+  const libelleTva = devis.tauxTva === 0
+    ? (langue === "en" ? "VAT 0%" : "TVA 0 %")
+    : L.tva;
+
+  const lignesHtml = lignes.map((l) => `
+    <tr>
+      <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${l.designation || ""}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;">${l.quantite}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(l.prixUnitaire)}</td>
+      <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;">${fmt(l.total)}</td>
+    </tr>`).join("");
+
+  const contenu = `
+    <p>${langue === "en" ? `Hello ${devis.client.nom || ""},` : `Bonjour ${devis.client.nom || ""},`}</p>
+    <p>${langue === "en"
+      ? `Please find your official quote <strong>${devis.numero}</strong> from Brothers of Future Tech (BFT) attached to this email as a PDF. It is valid for ${devis.validiteJours} days.`
+      : `Veuillez trouver votre devis officiel <strong>${devis.numero}</strong> de Brothers of Future Tech (BFT) ci-joint à cet email au format PDF. Il est valable ${devis.validiteJours} jours.`}</p>
+    ${devis.serviceTitre ? `<p><strong>${L.serviceDemande}</strong> : ${devis.serviceTitre}</p>` : ""}
+    ${devis.message ? `<p style="background:#f8fafc;border-left:3px solid #f5b800;padding:10px 14px;">${devis.message}</p>` : ""}
+    <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;">
+      <thead><tr style="background:#0f172a;color:#fff;">
+        <th style="padding:8px 10px;text-align:left;">${L.designation}</th>
+        <th style="padding:8px 10px;text-align:center;">${L.quantite}</th>
+        <th style="padding:8px 10px;text-align:right;">${L.prixUnitaire}</th>
+        <th style="padding:8px 10px;text-align:right;">${L.totalLigne}</th>
+      </tr></thead>
+      <tbody>${lignesHtml}</tbody>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <tr><td style="padding:6px 10px;text-align:right;color:#64748b;">${L.totalHt}</td><td style="padding:6px 10px;text-align:right;"><strong>${fmt(totaux.totalHt)}</strong></td></tr>
+      <tr><td style="padding:6px 10px;text-align:right;color:#64748b;">${libelleTva}</td><td style="padding:6px 10px;text-align:right;"><strong>${fmt(totaux.tva)}</strong></td></tr>
+      <tr><td style="padding:6px 10px;text-align:right;color:#b45309;font-weight:bold;">${L.totalTtc}</td><td style="padding:6px 10px;text-align:right;color:#b45309;font-weight:bold;font-size:16px;">${fmt(totaux.totalTtc)}</td></tr>
+    </table>
+    <p>${langue === "en"
+      ? "Our technical team remains at your disposal for any question — WhatsApp : <strong>+261 34 33 863 55</strong>"
+      : "Notre équipe technique reste à votre disposition pour toute question — WhatsApp : <strong>+261 34 33 863 55</strong>"}</p>
+    <p style="color:#64748b;">Brothers of Future Tech</p>`;
+
+  return envelopperHtmlBft(contenu, { en: langue === "en" });
 }
 
 export default function DevisGeneratorModal({ open, onClose, demande = null, onTraite }) {
@@ -394,8 +420,10 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
 
   // Calculateur de tarif : pré-rempli depuis la demande client quand elle existe.
   const { donnees: tarifs } = useTarifs();
-  const [calcul, setCalcul] = useState(() => ({
-    nbUsers: Math.max(0, Math.floor(Number(demande?.nbUsers) || 10)),
+  const [calcul, setCalcul] = useState(() => {
+    const nbu = Number(demande?.nbUsers);
+    return {
+    nbUsers: Number.isFinite(nbu) ? Math.max(0, Math.floor(nbu)) : 10,
     nbReseau: Math.max(0, Math.floor(Number(demande?.nbReseau) || 0)),
     nbServeurs: Math.max(0, Math.floor(Number(demande?.nbServeurs) || 0)),
     couverture: demande?.couverture ?? "full-time",
@@ -403,7 +431,8 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
     // sinon "" = déduction auto depuis les services cochés.
     kt: KT_PAR_COMPLEXITE[String(demande?.complexite ?? "").trim()] ?? "",
     marge: "", // vide = marge par défaut des tarifs Firestore
-  }));
+    };
+  });
 
   const L = TRADUCTIONS[langue];
 
@@ -483,10 +512,10 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
   const libelleNiveau = (niveau) =>
     niveau ? (NIVEAU_AFFICHAGE[niveau.toLowerCase()] ?? niveau) : "";
 
-  // Désignation d'une ligne : "01 — Titre service" (le niveau global est
-  // déjà affiché dans l'encadré « Services demandés », pas sur chaque ligne).
+  // Désignation d'une ligne : nom du service en casse normale, sans numéro
+  // (le niveau global est déjà affiché dans l'encadré « Services demandés »).
   function designationPourService(cible) {
-    return [cible.numero, cible.titre || cible.id].filter(Boolean).join(" — ");
+    return formaterNomService(cible.titre || cible.id) || String(cible.id ?? "Prestation");
   }
 
   function injecterLignes() {
@@ -640,19 +669,25 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
     try {
       const devis = devisComplet();
 
-      // 1. Téléchargement automatique du PDF pour archivage / envoi rapide.
-      await genererPdfDevis(devis, `Devis_${devis.numero.replace(/[^\w-]+/g, "_")}.pdf`);
+      // 1. PDF officiel : même document pour le téléchargement et la pièce jointe.
+      const doc = await construireDocDevis(devis);
+      const nomFichier = `Devis_${devis.numero.replace(/[^\w-]+/g, "_")}.pdf`;
+      doc.save(nomFichier);
 
-      // 2. Envoi réel via EmailJS (template HTML avec {{to_email}}, {{to_name}}, {{subject}}, {{message}}).
+      // 2. Envoi via /api/send-devis (Resend, PDF joint) avec repli EmailJS
+      //    automatique si l'endpoint est injoignable (dev local).
       const sujet = devis.langue === "en"
         ? `Quote Brothers of Future Tech — No. ${devis.numero}`
         : `Devis Brothers of Future Tech — N° ${devis.numero}`;
-      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        to_email: devis.client.email,
-        to_name: devis.client.nom,
+      await envoyerEmailDevis({
+        toEmail: devis.client.email,
+        toName: devis.client.nom,
         subject: sujet,
-        message: construireMessageEmail(devis, lignesPdf, totaux),
-      }, { publicKey: EMAILJS_PUBLIC_KEY });
+        text: construireMessageEmail(devis, lignesPdf, totaux),
+        html: construireHtmlEmailDevis(devis, lignesPdf, totaux),
+        devis,
+        pdfFilename: nomFichier,
+      });
 
       // 3. Passage de la demande en « Devis envoyé » si elle existe en base.
       if (demande?.id) {
