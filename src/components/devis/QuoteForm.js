@@ -17,7 +17,7 @@ import useServices from "@/hooks/useServices";
 import { creerDemandeDevis as ajouterDevis } from "@/lib/firebase/devis";
 import { envoyerEmailDevis, envelopperHtmlBft } from "@/lib/email/sendDevisEmail";
 import { BFT_COLORS } from "@/themes/theme";
-import useSiteSettings, { useTarifs, useWhatsAppLien } from "@/hooks/useSiteSettings";
+import useSiteSettings, { useContactPage, useTarifs, useWhatsAppLien } from "@/hooks/useSiteSettings";
 import { serviceEnLangue, useLanguage } from "@/context/LanguageContext";
 
 const VALEURS_INITIALES = {
@@ -175,7 +175,7 @@ function repartirCentimes(totalCentimes, cibles, poidsServices) {
  * joint en PDF quand l'estimation est complète. Passe par /api/send-devis
  * (Resend, Cloudflare Pages) avec repli automatique sur EmailJS en local.
  */
-async function envoyerRecapEmailClient(demande, langue, totalEstime, { poidsServices = null, services = null } = {}) {
+async function envoyerRecapEmailClient(demande, langue, totalEstime, { poidsServices = null, services = null, sloganConfiance = "" } = {}) {
   const en = langue === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "fr-FR", { maximumFractionDigits: 0 });
   const couvertureTxt = COUVERTURE_LIBELLES[en ? "en" : "fr"][demande.couverture] ?? demande.couverture;
@@ -211,6 +211,7 @@ async function envoyerRecapEmailClient(demande, langue, totalEstime, { poidsServ
         telephone: demande.telephone,
       },
       serviceTitre: demande.serviceTitre || "",
+      sloganConfiance,
       lignes: cibles.map((p, index) => ({
         designation: p.titre,
         quantite: 1,
@@ -343,6 +344,7 @@ export default function QuoteForm({
   const { services, loading: chargementServices } = useServices();
   const { general } = useSiteSettings();
   const { donnees: tarifs } = useTarifs();
+  const { donnees: contactPage } = useContactPage();
   const whatsappHref = useWhatsAppLien();
   const { lang, t } = useLanguage();
 
@@ -541,6 +543,7 @@ export default function QuoteForm({
     void envoyerRecapEmailClient(demande, lang, estimation.total, {
       poidsServices: tarifs?.poidsServices,
       services: servicesSelectionnes,
+      sloganConfiance,
     }).catch(() => {
       console.warn("[QuoteForm] Récap client par email indisponible.");
     });
@@ -551,8 +554,56 @@ export default function QuoteForm({
 
   const sxChamp = sombre ? champsSombresSx : undefined;
 
+  // Slogan de confiance + badge essai gratuit (configurables dans /admin/contenu).
+  const sloganConfiance = contactPage?.[lang === "en" ? "sloganConfiance_en" : "sloganConfiance"] ?? "";
+  const badgeEssaiGratuit = contactPage?.[lang === "en" ? "badgeEssaiGratuit_en" : "badgeEssaiGratuit"] ?? "";
+
   return (
     <Box component="form" onSubmit={gererEnvoi} noValidate>
+      {(sloganConfiance || badgeEssaiGratuit) && (
+        <Box
+          sx={{
+            mb: compact ? 1 : 1.5,
+            px: 1.5,
+            py: 1,
+            borderLeft: "3px solid #f5b800",
+            bgcolor: "#fffbeb",
+            borderRadius: "4px",
+            display: "flex",
+            alignItems: "center",
+            gap: 1.5,
+            flexWrap: "wrap",
+          }}
+        >
+          {sloganConfiance && (
+            <Typography sx={{ fontStyle: "italic", fontSize: "0.8rem", color: "#78350f", flex: 1, minWidth: 200 }}>
+              « {sloganConfiance} »
+            </Typography>
+          )}
+          {badgeEssaiGratuit && (
+            <Box
+              component="span"
+              sx={{
+                fontSize: "0.68rem",
+                fontWeight: 700,
+                color: "#92400e",
+                border: "1px solid #f5b800",
+                bgcolor: "#fff",
+                borderRadius: "999px",
+                px: 1.25,
+                py: 0.4,
+                whiteSpace: "normal",
+                lineHeight: 1.4,
+              }}
+            >
+              {badgeEssaiGratuit}
+              {lang === "en"
+                ? " — on IT support & fleet supervision services"
+                : " — sur les services d'assistance et de supervision de parc"}
+            </Box>
+          )}
+        </Box>
+      )}
       <Box
         sx={{
           display: "grid",

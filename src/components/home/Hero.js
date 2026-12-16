@@ -12,13 +12,14 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DynamicIcon from "@/components/common/DynamicIcon";
 import { BFT_COLORS, glassSx } from "@/themes/theme";
 import { ROUTES } from "@/lib/constants";
-import { useAccueil } from "@/hooks/useSiteSettings";
+import { useAccueil, useContactPage } from "@/hooks/useSiteSettings";
 import { useLanguage } from "@/context/LanguageContext";
 
 const ICONES_VALEURS = ["Bolt", "Shield", "Speed", "Handshake"];
 
 export default function Hero() {
   const { donnees: accueil } = useAccueil();
+  const { donnees: contactPage } = useContactPage();
   const { pickLang } = useLanguage();
 
   return (
@@ -129,6 +130,7 @@ export default function Hero() {
                 </Stack>
               ))}
             </Stack>
+
           </Box>
 
           {/* Carte "engagements" en glassmorphism */}
@@ -176,6 +178,40 @@ export default function Hero() {
                 </Box>
               ))}
             </Box>
+
+            {/* Slogan de confiance + offre d'essai gratuit (configurables dans /admin/contenu) */}
+            {(pickLang(contactPage, "sloganConfiance") || pickLang(contactPage, "badgeEssaiGratuit")) && (
+              <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid rgba(255, 255, 255, 0.1)" }}>
+                {pickLang(contactPage, "sloganConfiance") && (
+                  <Typography
+                    sx={{
+                      fontStyle: "italic",
+                      color: "rgba(255, 255, 255, 0.85)",
+                      fontSize: "0.9rem",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    « {pickLang(contactPage, "sloganConfiance")} »
+                  </Typography>
+                )}
+                {pickLang(contactPage, "badgeEssaiGratuit") && (
+                  <Chip
+                    label={pickLang(contactPage, "badgeEssaiGratuit")}
+                    size="small"
+                    sx={{
+                      mt: 1.5,
+                      color: BFT_COLORS.gold,
+                      borderColor: "rgba(245, 184, 0, 0.5)",
+                      bgcolor: "rgba(245, 184, 0, 0.08)",
+                      fontWeight: 600,
+                      height: "auto",
+                      py: 0.5,
+                      "& .MuiChip-label": { whiteSpace: "normal" },
+                    }}
+                  />
+                )}
+              </Box>
+            )}
           </Box>
         </Box>
       </Container>

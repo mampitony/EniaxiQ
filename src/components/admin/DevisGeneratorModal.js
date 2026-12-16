@@ -12,7 +12,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import { construireDocDevis, genererPdfDevis, LIBELLES_DEVIS } from "@/lib/devisPdf";
 import { envoyerEmailDevis, envelopperHtmlBft } from "@/lib/email/sendDevisEmail";
 import { updateDevisStatut } from "@/lib/firebase/devis";
-import { useTarifs } from "@/hooks/useSiteSettings";
+import { useContactPage, useTarifs } from "@/hooks/useSiteSettings";
 import useServices from "@/hooks/useServices";
 import { STATUTS_DEVIS } from "@/lib/constants";
 
@@ -447,6 +447,7 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
 
   // Calculateur de tarif : pré-rempli depuis la demande client quand elle existe.
   const { donnees: tarifs } = useTarifs();
+  const { donnees: contactPage } = useContactPage();
   const [calcul, setCalcul] = useState(() => {
     const nbu = Number(demande?.nbUsers);
     return {
@@ -661,6 +662,7 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
       lignes: lignesPdf,
       message: message.trim(),
       tauxTva,
+      sloganConfiance: contactPage?.[langue === "en" ? "sloganConfiance_en" : "sloganConfiance"] || "",
     };
   }
 

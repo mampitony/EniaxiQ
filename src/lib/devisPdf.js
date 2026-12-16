@@ -208,6 +208,7 @@ function dessinerPiedPage(doc, langue, numeroPage) {
  * @param {Array<{designation:string, quantite:number, prixUnitaire:number}>} devis.lignes
  * @param {string} [devis.message]
  * @param {number} [devis.tauxTva] 0 = facturation HT internationale (défaut : 20 %)
+ * @param {string} [devis.sloganConfiance] slogan affiché en italique au-dessus de la signature
  */
 export async function construireDocDevis(devis) {
   const { jsPDF } = await import("jspdf");
@@ -529,9 +530,23 @@ export async function construireDocDevis(devis) {
 
   // ================= SIGNATURE « BON POUR ACCORD » =================
   const hSignature = 34;
-  y = nouvellePageSiBesoin(doc, hSignature + 6, y);
   const sigW = 82;
   const sigX = 210 - MARGE - sigW;
+
+  // Slogan de confiance : italique discret, aligné au-dessus du cadre.
+  const sloganTexte = String(devis.sloganConfiance ?? "").trim();
+  if (sloganTexte) {
+    const lignesSlogan = sautsDeLigne(doc, `« ${sloganTexte} »`, sigW);
+    const hSlogan = 4 + lignesSlogan.length * 3.8;
+    y = nouvellePageSiBesoin(doc, hSlogan + hSignature + 6, y);
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.setTextColor(...GRIS);
+    doc.text(lignesSlogan, sigX + sigW, y + 3.5, { align: "right" });
+    y += hSlogan;
+  }
+
+  y = nouvellePageSiBesoin(doc, hSignature + 6, y);
   doc.setFillColor(...FOND);
   doc.setDrawColor(...LIGNE);
   doc.setLineWidth(0.4);

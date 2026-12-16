@@ -241,6 +241,15 @@ export const DEFAULT_SETTINGS = {
     appelTitre_en: "Direct call & Response time",
     appelDescription: "Nous répondons sous 24 heures ouvrées.",
     appelDescription_en: "We reply within 24 business hours.",
+    // Slogan de confiance + offre d'essai gratuit (affichés accueil, contact, PDF).
+    sloganConfiance:
+      "Notre priorité n'est pas votre budget, mais votre satisfaction : jugez-nous sur nos résultats.",
+    sloganConfiance_en:
+      "Your satisfaction comes before billing — judge us by our results.",
+    badgeEssaiGratuit:
+      "1 semaine d'essai gratuit sans engagement (nouveaux clients & tous les 2 mois d'engagement)",
+    badgeEssaiGratuit_en:
+      "1-week free trial with no commitment (new clients & every 2 months of commitment)",
     whatsappMessagePredefini:
       "Bonjour Brothers of Future Tech (BFT), je viens de visiter votre site web et j'aimerais échanger avec vous concernant vos services informatiques (infogérance, support IT ou Microsoft 365).",
     whatsappMessagePredefini_en:

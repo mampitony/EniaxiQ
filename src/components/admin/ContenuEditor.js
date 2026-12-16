@@ -339,6 +339,15 @@ export default function ContenuEditor() {
                   onChange={(texte) => modifier("contactPage", "appelDescription" + suffixe, texte)} />
               </Stack>
             </Paper>
+            <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+              <Stack spacing={2}>
+                <Typography component="h2" variant="h6">Slogan de Confiance &amp; Offre d’Essai</Typography>
+                <ChampTexte label="Slogan de confiance" value={contactPage["sloganConfiance" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "sloganConfiance" + suffixe, texte)} />
+                <ChampTexte label="Badge offre d’essai gratuit" value={contactPage["badgeEssaiGratuit" + suffixe] ?? ""} required={false} multiline
+                  onChange={(texte) => modifier("contactPage", "badgeEssaiGratuit" + suffixe, texte)} />
+              </Stack>
+            </Paper>
             <Stack direction="row" spacing={2}>
               <Button type="submit" variant="contained" disabled={!brouillon || enCours}>
                 {enCours ? "Enregistrement…" : "Enregistrer"}
