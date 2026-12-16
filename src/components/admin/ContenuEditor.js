@@ -12,6 +12,7 @@ import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useAccueil, useAvantages, useContactPage, useModalites } from "@/hooks/useSiteSettings";
+import TarifsEditor from "@/components/admin/TarifsEditor";
 import {
   ACCUEIL_DEFAUT,
   AVANTAGES_DEFAUT,
@@ -352,6 +353,7 @@ export default function ContenuEditor() {
           </Stack>
         </Stack>
       )}
+      <TarifsEditor />
     </Stack>
   );
 }

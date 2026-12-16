@@ -104,6 +104,7 @@ export const PARAMETRES_DOCS = {
   ACCUEIL: "accueil",
   AVANTAGES: "avantages",
   MODALITES: "modalites",
+  TARIFS: "tarifs",
 };
 
 export const ROLES = {

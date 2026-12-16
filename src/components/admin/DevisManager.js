@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent,
+  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogContentText, DialogTitle, Link, MenuItem, Paper, Stack, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
@@ -13,6 +13,84 @@ import {
 import DevisGeneratorModal from "@/components/admin/DevisGeneratorModal";
 
 const STATUTS = Object.entries(LIBELLES_STATUTS_DEVIS);
+
+const LIBELLES_COUVERTURE = {
+  "part-time": "Part-time 4h/j",
+  "full-time": "Full-time 8h/j",
+  extended: "Extended 12h/j",
+  "24-7": "24h/24 7j/7",
+};
+
+const LIBELLES_MODALITE = {
+  assistance: "Assistance ponctuelle",
+  maintenance: "Contrat de maintenance",
+  infogerance: "Infogérance",
+  ingenieur: "Ingénieur dédié",
+};
+
+const LIBELLES_COMPLEXITE = {
+  N1: "Niveau 1 (N1)",
+  N2: "Niveau 2 (N2)",
+  N3: "Niveau 3 (N3)",
+  n1: "Niveau 1 (N1)",
+  n2: "Niveau 2 (N2)",
+  n3: "Niveau 3 (N3)",
+  // Anciennes valeurs stockées avant les niveaux N1–N3.
+  standard: "Niveau 1 (N1)",
+  technique: "Niveau 2 (N2)",
+  avance: "Niveau 2 (N2)",
+  expert: "Niveau 3 (N3)",
+};
+
+const LIBELLES_ENVIRONNEMENT = {
+  cloud: "Cloud",
+  "sur-site": "Sur site (on-premise)",
+  hybride: "Hybride",
+};
+
+const LIBELLES_DELAI = {
+  urgent: "Urgent — sous 48 h",
+  semaine: "Sous 1 semaine",
+  planifie: "Planifié / à définir",
+};
+
+const LIBELLES_NIVEAU = {
+  n1: "Niveau 1 (N1)",
+  n2: "Niveau 2 (N2)",
+  n3: "Niveau 3 (N3)",
+  // Anciennes valeurs stockées avant l'introduction des N1–N3.
+  standard: "Niveau 1 (N1)",
+  technique: "Niveau 2 (N2)",
+  avance: "Niveau 2 (N2)",
+  expert: "Niveau 3 (N3)",
+};
+
+function resumeDimensionnement(demande) {
+  const parties = [];
+  if (demande.nbUsers != null) parties.push(`${demande.nbUsers} utilisateur(s)/poste(s)`);
+  if (demande.nbReseau) parties.push(`${demande.nbReseau} équipement(s) réseau`);
+  if (demande.nbServeurs) parties.push(`${demande.nbServeurs} serveur(s)/stockage`);
+  if (demande.couverture) parties.push(LIBELLES_COUVERTURE[demande.couverture] ?? demande.couverture);
+  return parties.join(" · ");
+}
+
+function resumeEstimation(demande) {
+  const montant = Number(demande.estimationHT);
+  return Number.isFinite(montant) && montant > 0
+    ? `Estimation client : ${FORMAT_ESTD_ADMIN.format(montant)} € HT`
+    : "";
+}
+
+function resumeQualification(demande) {
+  return [
+    demande.modalite && `Modalité : ${LIBELLES_MODALITE[demande.modalite] ?? demande.modalite}`,
+    demande.complexite && `Complexité : ${LIBELLES_COMPLEXITE[demande.complexite] ?? demande.complexite}`,
+    demande.environnement && `Environnement : ${LIBELLES_ENVIRONNEMENT[demande.environnement] ?? demande.environnement}`,
+    demande.delai && `Délai : ${LIBELLES_DELAI[demande.delai] ?? demande.delai}`,
+  ].filter(Boolean).join(" · ");
+}
+const FORMAT_ESTD_ADMIN = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+
 const FORMAT_DATE = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -193,7 +271,24 @@ export default function DevisManager() {
                         <Typography variant="body2" color="text.secondary">{demande.entreprise || "—"}</Typography>
                       </TableCell>
                       <TableCell sx={{ maxWidth: 230 }}><Coordonnees demande={demande} /></TableCell>
-                      <TableCell>{demande.serviceTitre || demande.serviceId || "Non précisé"}</TableCell>
+                      <TableCell>
+                        {demande.serviceTitre || demande.serviceId || "Non précisé"}
+                        {Array.isArray(demande.servicesSelectionnes) && demande.servicesSelectionnes.length > 1 && (
+                          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                            {demande.servicesSelectionnes.length} services cochés
+                          </Typography>
+                        )}
+                        {resumeDimensionnement(demande) && (
+                          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                            {resumeDimensionnement(demande)}
+                          </Typography>
+                        )}
+                        {resumeEstimation(demande) && (
+                          <Typography variant="caption" sx={{ display: "block", color: "primary.main", fontWeight: 600 }}>
+                            {resumeEstimation(demande)}
+                          </Typography>
+                        )}
+                      </TableCell>
                       <TableCell>{demande.createdAt === null ? "—" : FORMAT_DATE.format(demande.createdAt)}</TableCell>
                       <TableCell>
                         <TextField
@@ -231,9 +326,46 @@ export default function DevisManager() {
       <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} fullWidth maxWidth="sm" aria-labelledby="titre-message">
         <DialogTitle id="titre-message">Message de {detail?.nom || "la demande"}</DialogTitle>
         <DialogContent dividers>
-          <DialogContentText sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {detail?.message || "Aucun message."}
-          </DialogContentText>
+          <Stack spacing={2}>
+            {detail && (
+              <Stack spacing={0.5}>
+                <Typography variant="subtitle2">Services demandés et niveaux d&apos;intervention</Typography>
+                {Array.isArray(detail.servicesSelectionnes) && detail.servicesSelectionnes.length > 0 ? (
+                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                    {detail.servicesSelectionnes.map((service, index) => (
+                      <li key={index}>
+                        <Typography variant="body2">
+                          {service.titre || service.id}
+                          {service.niveau && (
+                            <Typography component="span" variant="body2" color="text.secondary">
+                              {" — Niveau : "}{LIBELLES_NIVEAU[service.niveau] ?? service.niveau}
+                            </Typography>
+                          )}
+                        </Typography>
+                      </li>
+                    ))}
+                  </Box>
+                ) : Array.isArray(detail.prestationsSelectionnees) && detail.prestationsSelectionnees.length > 0 ? (
+                  // Anciennes demandes : liste des prestations cochées.
+                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                    {detail.prestationsSelectionnees.map((prestation, index) => (
+                      <li key={index}><Typography variant="body2">{prestation}</Typography></li>
+                    ))}
+                  </Box>
+                ) : (
+                  <Typography variant="body2">{detail.serviceTitre || "—"}</Typography>
+                )}
+              </Stack>
+            )}
+            {detail && resumeQualification(detail) && (
+              <Typography variant="body2" color="text.secondary">
+                {resumeQualification(detail)}
+              </Typography>
+            )}
+            <DialogContentText sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+              {detail?.message || "Aucun message."}
+            </DialogContentText>
+          </Stack>
         </DialogContent>
         <DialogActions><Button onClick={() => setDetail(null)}>Fermer</Button></DialogActions>
       </Dialog>

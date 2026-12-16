@@ -6,13 +6,19 @@ import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
+import Checkbox from "@mui/material/Checkbox";
 import CircularProgress from "@mui/material/CircularProgress";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
 import SendIcon from "@mui/icons-material/Send";
+import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import emailjs from "@emailjs/browser";
 import useServices from "@/hooks/useServices";
 import { creerDemandeDevis as ajouterDevis } from "@/lib/firebase/devis";
 import { BFT_COLORS } from "@/themes/theme";
-import useSiteSettings from "@/hooks/useSiteSettings";
-import { useLanguage } from "@/context/LanguageContext";
+import useSiteSettings, { useTarifs, useWhatsAppLien } from "@/hooks/useSiteSettings";
+import { serviceEnLangue, useLanguage } from "@/context/LanguageContext";
 
 const VALEURS_INITIALES = {
   nom: "",
@@ -20,8 +26,77 @@ const VALEURS_INITIALES = {
   email: "",
   telephone: "",
   message: "",
+  nbUsers: "0",
+  nbReseau: "0",
+  nbServeurs: "0",
+  couverture: "full-time",
   siteWeb: "", // champ piège anti-spam (doit rester vide)
 };
+
+const OPTIONS_COUVERTURE = [
+  { valeur: "part-time", cle: "form.couverturePartTime" },
+  { valeur: "full-time", cle: "form.couvertureFullTime" },
+  { valeur: "extended", cle: "form.couvertureExtended" },
+  { valeur: "24-7", cle: "form.couverture24_7" },
+];
+
+// Les 3 niveaux techniques d'intervention, proposés par service coché.
+const NIVEAUX_INTERVENTION = [
+  { valeur: "n1", fr: "Niveau 1 (N1)", en: "Level 1 (N1)" },
+  { valeur: "n2", fr: "Niveau 2 (N2)", en: "Level 2 (N2)" },
+  { valeur: "n3", fr: "Niveau 3 (N3)", en: "Level 3 (N3)" },
+];
+
+// Niveaux d'intervention autorisés selon le service :
+//  - 01 Assistance & 05 Gestion du parc → N1, N2, N3 (défaut N1)
+//  - 02 Cloud/M365, 03 Infrastructure, 04 Cybersécurité, 06 Sauvegarde → N2, N3 (défaut N2)
+function getNiveauxAutorises(service) {
+  const numero = String(service?.numero ?? "").replace(/\D/g, "").padStart(2, "0");
+  if (["02", "03", "04", "06"].includes(numero)) return ["n2", "n3"];
+  if (["01", "05"].includes(numero)) return ["n1", "n2", "n3"];
+  // Repli sur le titre (insensible à la casse et aux accents) si le numéro manque.
+  const titre = String(service?.titre ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+  if (/cloud|m365|microsoft|infrastructure|reseau|cyber|securite|sauvegarde|backup|continuite/.test(titre)) {
+    return ["n2", "n3"];
+  }
+  return ["n1", "n2", "n3"];
+}
+
+
+
+// Libellés propres au sélecteur compact + modale (le reste passe par t()).
+const LIBELLES_MODAL = {
+  fr: {
+    panneauBesoins: "Vos besoins techniques",
+    niveauGlobal: "Niveau d'intervention global souhaité",
+    coordonnees: "Vos coordonnées & entreprise",
+    whatsapp: "Envoyer aussi sur WhatsApp",
+  },
+  en: {
+    panneauBesoins: "Your technical needs",
+    niveauGlobal: "Desired overall intervention level",
+    coordonnees: "Your contact & company details",
+    whatsapp: "Also send via WhatsApp",
+  },
+};
+
+/**
+ * Normalise le titre d'un service venant de Firestore (parfois en MAJUSCULES
+ * avec préfixe "01 —") : retire le numéro, met en casse de phrase et
+ * rétablit les acronymes (IT, Microsoft 365, Cloud).
+ */
+function formatServiceLabel(rawTitle) {
+  const sansNumero = String(rawTitle ?? "").replace(/^\d+\s*[·•\-–.:]?\s*/g, "");
+  const phrase = sansNumero.toLowerCase();
+  const capitee = phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  return capitee
+    .replace(/\bit\b/g, "IT")
+    .replace(/\bmicrosoft 365\b/g, "Microsoft 365")
+    .replace(/\bcloud\b/g, "Cloud");
+}
 
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -33,12 +108,19 @@ async function envoyerEmailDevis(demande) {
     keepalive: true,
     body: JSON.stringify({
       access_key: "11ade6a3-b371-4add-9f2b-8c4b7b772416",
-      subject: `Nouvelle demande de devis EniaxiQ - ${demande.nom}`,
+      subject: `Nouvelle demande de devis BFT - ${demande.nom}`,
       Nom: demande.nom,
       Entreprise: demande.entreprise,
       email: demande.email,
       "Téléphone": demande.telephone,
       "Service choisi": demande.serviceTitre || "Non précisé",
+      "Utilisateurs / postes": demande.nbUsers,
+      "Équipements réseau": demande.nbReseau,
+      "Serveurs & stockage": demande.nbServeurs,
+      "Couverture": demande.couverture,
+      "Niveau d'intervention": demande.complexite || "—",
+      "Services choisis": (demande.servicesSelectionnes ?? [])
+        .map((s) => s.titre).filter(Boolean).join(", ") || "—",
       message: demande.message,
     }),
   });
@@ -46,6 +128,75 @@ async function envoyerEmailDevis(demande) {
   if (!reponse.ok || (await reponse.json()).success !== true) {
     throw new Error("Envoi Web3Forms refusé.");
   }
+}
+
+// Identifiants EmailJS (surchargeables via variables d'environnement NEXT_PUBLIC_*).
+const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "service_znaj1zv";
+const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "template_c0g4gxj";
+const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "Zt1KB1_QyC60C9YHh";
+
+const COUVERTURE_LIBELLES = {
+  fr: { "part-time": "Part-time 4h/j", "full-time": "Full-time 8h/j", extended: "Extended 12h/j", "24-7": "24h/24 7j/7" },
+  en: { "part-time": "Part-time", "full-time": "Full-time", extended: "Extended", "24-7": "24/7" },
+};
+
+/**
+ * Envoie au client le récapitulatif de sa demande dès la soumission du
+ * formulaire (en arrière-plan, sans bloquer l'UX). Texte brut uniquement :
+ * le template EmailJS se charge du HTML et du pied de page.
+ */
+function envoyerRecapEmailClient(demande, langue, totalEstime) {
+  const en = langue === "en";
+  const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "fr-FR", { maximumFractionDigits: 0 });
+  const servicesTxt = (demande.servicesSelectionnes ?? [])
+    .map((s) => formatServiceLabel(s.titre)).filter(Boolean).join(", ") || "—";
+  const couvertureTxt = COUVERTURE_LIBELLES[en ? "en" : "fr"][demande.couverture] ?? demande.couverture;
+
+  const details = [
+    `${en ? "Services" : "Services"} : ${servicesTxt}`,
+    `${en ? "Level" : "Niveau"} : ${demande.complexite || "—"}`,
+    `${en ? "Users / workstations" : "Utilisateurs / postes"} : ${demande.nbUsers || 0}`,
+    `${en ? "Network equipment" : "Équipements réseau"} : ${demande.nbReseau || 0}`,
+    `${en ? "Servers / storage" : "Serveurs & stockage"} : ${demande.nbServeurs || 0}`,
+    `${en ? "Coverage" : "Couverture"} : ${couvertureTxt}`,
+  ];
+
+  const message = [
+    en ? `Hello ${demande.nom},` : `Bonjour ${demande.nom},`,
+    "",
+    en
+      ? "We confirm receipt of your quote request at Brothers of Future Tech (BFT)."
+      : "Nous confirmons la bonne réception de votre demande de devis chez Brothers of Future Tech (BFT).",
+    "",
+    en ? "YOUR REQUEST" : "VOTRE DEMANDE",
+    ...details.map((d) => `• ${d}`),
+    demande.message ? `• ${en ? "Message" : "Votre besoin"} : ${demande.message}` : "",
+    "",
+    ...(totalEstime > 0
+      ? [
+          en ? "INDICATIVE BUDGET ESTIMATE" : "ESTIMATION BUDGETAIRE INDICATIVE",
+          `• ${fmt(totalEstime)} € HT${en ? " / month" : " / mois"}`,
+          en
+            ? "Indicative amount excl. tax — our technical team will validate your environment and send you the official PDF quote within 24 business hours."
+            : "Montant indicatif hors taxes — notre équipe technique va valider votre environnement et vous transmettre le devis officiel PDF sous 24h ouvrées.",
+        ]
+      : []),
+    "",
+    en
+      ? "Do not hesitate to reply to this email if you have any questions."
+      : "N'hésitez pas à répondre à cet email pour toute question.",
+    "",
+    "Brothers of Future Tech",
+  ].filter((ligne, i, arr) => ligne !== "" || arr[i - 1] !== "").join("\n");
+
+  return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+    to_email: demande.email,
+    to_name: demande.nom,
+    subject: en
+      ? "Quote request received — Brothers of Future Tech"
+      : "Demande de devis reçue — Brothers of Future Tech",
+    message,
+  }, { publicKey: EMAILJS_PUBLIC_KEY });
 }
 
 function valider(valeurs, t) {
@@ -96,30 +247,111 @@ export default function QuoteForm({
   const sombre = variant === "dark";
   const { services, loading: chargementServices } = useServices();
   const { general } = useSiteSettings();
-  const { pickLang, t } = useLanguage();
+  const { donnees: tarifs } = useTarifs();
+  const whatsappHref = useWhatsAppLien();
+  const { lang, t } = useLanguage();
 
   const [valeurs, setValeurs] = useState(VALEURS_INITIALES);
   const [erreurs, setErreurs] = useState({});
-  // null = l'utilisateur n'a rien choisi : on suit alors la prop `serviceId`.
-  const [choixService, setChoixService] = useState(null);
+  // Services cochés (ids) ; niveaux globaux cochés ("N1"/"N2"/"N3", cumulatif).
+  const [servicesCoches, setServicesCoches] = useState(() => (serviceId ? [serviceId] : []));
+  const [niveauxCoches, setNiveauxCoches] = useState([]);
+
 
   // Si l'offre demandée change (ou si le bouton d'une offre est cliqué à nouveau),
-  // on abandonne le choix manuel et on suit de nouveau la prop `serviceId`.
+  // on repart sur la prop `serviceId`.
   const cleDemande = `${serviceId}|${declencheur}`;
   const [cleVue, setCleVue] = useState(cleDemande);
   if (cleVue !== cleDemande) {
     setCleVue(cleDemande);
-    setChoixService(null);
+    setServicesCoches(serviceId ? [serviceId] : []);
+    setNiveauxCoches([]);
   }
   const [statut, setStatut] = useState("repos"); // repos | envoi | succes | erreur
   const [messageErreur, setMessageErreur] = useState("");
 
   const envoiEnCours = statut === "envoi";
 
-  const idDemande = choixService ?? serviceId ?? "";
-  const serviceSelectionne = services.find((s) => s.id === idDemande) ?? null;
-  // Évite l'avertissement MUI si l'id n'existe pas (ou pendant le chargement).
-  const valeurSelect = serviceSelectionne ? serviceSelectionne.id : "";
+  const servicesSelectionnes = services.filter((s) => servicesCoches.includes(s.id));
+  const premierService = servicesSelectionnes[0] ?? null;
+  const M = LIBELLES_MODAL[lang] ?? LIBELLES_MODAL.fr;
+
+  // Au moins un service avancé coché (N2 minimum) → niveau global restreint.
+  const niveauRestreint = servicesSelectionnes.some(
+    (s) => getNiveauxAutorises(s)[0] === "n2"
+  );
+
+  // Niveaux réellement affichés : N2 est ajoutée d'office quand la demande
+  // est restreinte et qu'aucun niveau ≥ N2 n'est coché (plancher automatique).
+  const niveauxEffectifs =
+    niveauRestreint && !niveauxCoches.includes("N2") && !niveauxCoches.includes("N3")
+      ? [...niveauxCoches, "N2"]
+      : niveauxCoches;
+
+  // Valeur envoyée à Firestore : le niveau le plus élevé coché (N3 > N2 > N1).
+  const RANG_NIVEAU = { N1: 1, N2: 2, N3: 3 };
+  const complexiteEnvoyee = niveauxEffectifs.length
+    ? niveauxEffectifs.reduce((max, n) => (RANG_NIVEAU[n] > RANG_NIVEAU[max] ? n : max))
+    : "";
+
+  // ── Estimation budgétaire indicative (temps réel, tarifs Firestore) ──
+  // CR = (CU + CI + CF) * KT * KS ; TotalEstimeHT = CR * (1 + marge/100).
+  // Seul le prix client final est affiché — jamais le CR ni la marge.
+  const estimation = (() => {
+    const nbUsers = Math.max(0, Math.floor(Number(valeurs.nbUsers) || 0));
+    const nbReseau = Math.max(0, Math.floor(Number(valeurs.nbReseau) || 0));
+    const nbServeurs = Math.max(0, Math.floor(Number(valeurs.nbServeurs) || 0));
+
+    // Estimation complète uniquement si : ≥1 service, un niveau N1/N2/N3,
+    // une couverture et au moins un volume renseigné (> 0).
+    const complet =
+      servicesSelectionnes.length > 0 &&
+      complexiteEnvoyee !== "" &&
+      valeurs.couverture !== "" &&
+      (nbUsers > 0 || nbReseau > 0 || nbServeurs > 0);
+    if (!complet) {
+      return { nbUsers, nbReseau, nbServeurs, total: 0, complet: false };
+    }
+
+    // CU progressif par tranche d'utilisateurs.
+    let cu = 0;
+    let debut = 0;
+    for (const tranche of tarifs?.tranchesUsers ?? []) {
+      const fin = tranche.max ?? Infinity;
+      const quantite = Math.max(0, Math.min(nbUsers, fin) - debut);
+      if (quantite <= 0) break;
+      cu += quantite * (Number(tranche.prix) || 0);
+      debut = fin;
+      if (fin === Infinity) break;
+    }
+
+    const ci =
+      nbReseau * (Number(tarifs?.prixEquipementReseau) || 0) +
+      nbServeurs * (Number(tarifs?.prixServeur) || 0);
+    const cf = Number(tarifs?.fraisFixes) || 0;
+
+    // KT depuis le niveau global : N2 monte à "avance" si un service
+    // infrastructure/cybersécurité/sauvegarde (03/04/06) est coché.
+    const numeros = new Set(
+      servicesSelectionnes.map((s) =>
+        String(s.numero ?? "").replace(/\D/g, "").padStart(2, "0")
+      )
+    );
+    const cleKt =
+      complexiteEnvoyee === "N3" ? "expert"
+      : complexiteEnvoyee === "N2"
+        ? (["03", "04", "06"].some((n) => numeros.has(n)) ? "avance" : "technique")
+        : "standard";
+    const kt = Number(tarifs?.coeffKT?.[cleKt]) || 1;
+    const ks = Number(tarifs?.coeffKS?.[valeurs.couverture]) || 1;
+    const marge = Number(tarifs?.margeDefaut ?? 35) || 35;
+    const total = Math.round((cu + ci + cf) * kt * ks * (1 + marge / 100));
+
+    return { nbUsers, nbReseau, nbServeurs, total, complet: true };
+  })();
+  const FORMAT_ESTD = new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-FR", {
+    maximumFractionDigits: 0,
+  });
 
   const gererChangement = (champ) => (e) => {
     setValeurs((v) => ({ ...v, [champ]: e.target.value }));
@@ -127,10 +359,29 @@ export default function QuoteForm({
     if (statut === "succes" || statut === "erreur") setStatut("repos");
   };
 
+  // Coche/décoche un service.
+  function basculerService(service) {
+    const coche = servicesCoches.includes(service.id);
+    setServicesCoches((precedents) =>
+      coche ? precedents.filter((id) => id !== service.id) : [...precedents, service.id]
+    );
+  }
+
+  // Coche/décoche un niveau global (cumulatif : le plus élevé est retenu).
+  function basculerNiveau(niveau) {
+    if (envoiEnCours) return;
+    setNiveauxCoches((precedents) =>
+      precedents.includes(niveau)
+        ? precedents.filter((n) => n !== niveau)
+        : [...precedents, niveau]
+    );
+  }
+
   const reinitialiser = () => {
     setValeurs(VALEURS_INITIALES);
     setErreurs({});
-    setChoixService(null);
+    setServicesCoches(serviceId ? [serviceId] : []);
+    setNiveauxCoches([]);
   };
 
   async function gererEnvoi(e) {
@@ -156,9 +407,23 @@ export default function QuoteForm({
       entreprise: valeurs.entreprise.trim().slice(0, 150),
       email: valeurs.email.trim().toLowerCase().slice(0, 150),
       telephone: valeurs.telephone.trim().slice(0, 30),
-      serviceId: serviceSelectionne?.id ?? "",
-      serviceTitre: serviceSelectionne?.titre?.trim().slice(0, 250) ?? "",
+      serviceId: premierService?.id ?? "",
+      // Titres canoniques (français) joints : l'admin voit tous les services choisis.
+      serviceTitre: servicesSelectionnes.map((s) => s.titre?.trim()).filter(Boolean).join(" + ").slice(0, 250),
+      // Niveau global = niveau le plus élevé coché (jamais N1 sur demande avancée).
+      complexite: complexiteEnvoyee,
+      // Services cochés (sans niveau individuel : le niveau est global).
+      servicesSelectionnes: servicesSelectionnes.map((s) => ({
+        id: String(s.id ?? "").slice(0, 100),
+        titre: String(s.titre ?? "").trim().slice(0, 250),
+      })),
       message: valeurs.message.trim().slice(0, 2000),
+      nbUsers: valeurs.nbUsers,
+      nbReseau: valeurs.nbReseau,
+      nbServeurs: valeurs.nbServeurs,
+      couverture: valeurs.couverture,
+      // Estimation indicative calculée côté client (prix client HT, marge incluse).
+      estimationHT: estimation.total,
     };
 
     try {
@@ -177,6 +442,10 @@ export default function QuoteForm({
     void envoyerEmailDevis(demande).catch(() => {
       console.warn("[QuoteForm] Devis enregistré dans Firestore. Notification email indisponible.");
     });
+    // Récapitulatif client par EmailJS (arrière-plan, ne bloque pas l'UX).
+    void envoyerRecapEmailClient(demande, lang, estimation.total).catch(() => {
+      console.warn("[QuoteForm] Récap client par email indisponible.");
+    });
     setStatut("succes");
     reinitialiser();
     onSuccess?.();
@@ -189,94 +458,374 @@ export default function QuoteForm({
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          gap: compact ? 1.2 : 2,
+          gridTemplateColumns: { xs: "1fr", md: "1.4fr 1fr" },
+          gap: compact ? 1 : 1.5,
         }}
       >
-        <TextField
-          size={compact ? "small" : undefined}
-          label={t("form.nomComplet")}
-          value={valeurs.nom}
-          onChange={gererChangement("nom")}
-          error={Boolean(erreurs.nom)}
-          helperText={erreurs.nom}
-          required
-          autoComplete="name"
-          sx={sxChamp}
-          slotProps={{ htmlInput: { maxLength: 100 } }}
-        />
-        <TextField
-          size={compact ? "small" : undefined}
-          label={t("form.entreprise")}
-          value={valeurs.entreprise}
-          onChange={gererChangement("entreprise")}
-          autoComplete="organization"
-          sx={sxChamp}
-          slotProps={{ htmlInput: { maxLength: 150 } }}
-        />
-        <TextField
-          size={compact ? "small" : undefined}
-          label={t("form.emailPro")}
-          type="email"
-          value={valeurs.email}
-          onChange={gererChangement("email")}
-          error={Boolean(erreurs.email)}
-          helperText={erreurs.email}
-          required
-          autoComplete="email"
-          sx={sxChamp}
-          slotProps={{ htmlInput: { maxLength: 150 } }}
-        />
-        <TextField
-          size={compact ? "small" : undefined}
-          label={t("form.telephone")}
-          type="tel"
-          value={valeurs.telephone}
-          onChange={gererChangement("telephone")}
-          error={Boolean(erreurs.telephone)}
-          helperText={erreurs.telephone}
-          autoComplete="tel"
-          sx={sxChamp}
-          slotProps={{ htmlInput: { maxLength: 30 } }}
-        />
-
-        <TextField
-          size={compact ? "small" : undefined}
-          select
-          label={t("form.offreConcernee")}
-          value={valeurSelect}
-          onChange={(e) => setChoixService(e.target.value)}
-          disabled={chargementServices}
-          helperText={chargementServices ? t("form.chargementOffres") : undefined}
-          sx={{ gridColumn: { sm: "1 / -1" }, ...(sxChamp ?? {}) }}
-          slotProps={{
-            inputLabel: { shrink: true },
-            select: { displayEmpty: true },
+        {/* ===== PANNEAU GAUCHE : besoins techniques ===== */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 1.25, md: 1.5 },
+            borderRadius: "6px",
+            borderColor: sombre ? "rgba(255,255,255,0.15)" : "#cbd5e1",
+            bgcolor: sombre ? "rgba(255,255,255,0.04)" : "#fafcff",
+            boxShadow: "0 12px 32px rgba(2, 8, 23, 0.09), 0 2px 8px rgba(2, 8, 23, 0.04)",
+            display: "flex",
+            flexDirection: "column",
+            gap: compact ? 1 : 1.25,
+            height: "100%",
           }}
         >
-          <MenuItem value="">{t("form.autreBesoin")}</MenuItem>
-          {services.map((s) => (
-            <MenuItem key={s.id} value={s.id} sx={{ whiteSpace: "normal" }}>
-              {s.numero ? `${s.numero} — ` : ""}
-              {pickLang(s, "titre")}
-            </MenuItem>
-          ))}
-        </TextField>
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: sombre ? "rgba(255,255,255,0.6)" : "#64748b",
+            }}
+          >
+            {M.panneauBesoins}
+          </Typography>
 
-        <TextField
-          size={compact ? "small" : undefined}
-          label={t("form.votreBesoin")}
-          value={valeurs.message}
-          onChange={gererChangement("message")}
-          error={Boolean(erreurs.message)}
-          helperText={erreurs.message}
-          required
-          multiline
-          rows={compact ? 2 : undefined}
-          minRows={compact ? undefined : 4}
-          sx={{ gridColumn: { sm: "1 / -1" }, ...(sxChamp ?? {}) }}
-          slotProps={{ htmlInput: { maxLength: 2000 } }}
-        />
+          {/* Services : grille compacte 3×2 de cases à cocher */}
+          {chargementServices ? (
+            <Typography variant="caption" color="text.secondary">
+              {t("form.chargementOffres")}
+            </Typography>
+          ) : (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                gap: 0.75,
+              }}
+            >
+              {services.map((service) => {
+                const coche = servicesCoches.includes(service.id);
+                return (
+                  <Paper
+                    key={service.id}
+                    component="button"
+                    type="button"
+                    onClick={() => basculerService(service)}
+                    aria-pressed={coche}
+                    sx={{
+                      p: 0.75,
+                      borderRadius: 0,
+                      cursor: "pointer",
+                      textAlign: "left",
+                      width: "100%",
+                      border: `1px solid ${coche ? "#1d63dc" : (sombre ? "rgba(255,255,255,0.2)" : "#e2e8f0")}`,
+                      bgcolor: coche
+                        ? "rgba(29, 99, 220, 0.10)"
+                        : (sombre ? "rgba(255,255,255,0.06)" : "#ffffff"),
+                      transition: "border-color .15s ease, background-color .15s ease",
+                      "&:hover": { borderColor: coche ? "#1d63dc" : "#93c5fd" },
+                    }}
+                  >
+                    <Stack direction="row" alignItems="flex-start" spacing={0.5}>
+                      <Checkbox
+                        size="small"
+                        checked={coche}
+                        tabIndex={-1}
+                        disableRipple
+                        sx={{ p: 0, mt: "-3px" }}
+                      />
+                      <Typography
+                        variant="caption"
+                        fontWeight={600}
+                        sx={{
+                          fontSize: "0.75rem",
+                          lineHeight: 1.25,
+                          color: sombre ? "#fff" : "#0f172a",
+                        }}
+                      >
+                        {formatServiceLabel(serviceEnLangue(service, lang).titre)}
+                      </Typography>
+                    </Stack>
+                  </Paper>
+                );
+              })}
+            </Box>
+          )}
+
+          {/* Niveau d'intervention global */}
+          <Box>
+            <Typography variant="body2" sx={{ mb: 0.75, fontWeight: 600, ...(sombre ? { color: "#fff" } : {}) }}>
+              {M.niveauGlobal}
+            </Typography>
+            <Box sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              gap: 0.75,
+            }}>
+              {NIVEAUX_INTERVENTION.map((n) => {
+                const valeur = n.valeur.toUpperCase();
+                const coche = niveauxEffectifs.includes(valeur);
+                const desactive = niveauRestreint && valeur === "N1";
+                return (
+                  <Paper
+                    key={n.valeur}
+                    component="button"
+                    type="button"
+                    onClick={() => !desactive && basculerNiveau(valeur)}
+                    aria-pressed={coche}
+                    aria-disabled={desactive}
+                    sx={{
+                      p: 1,
+                      borderRadius: 0,
+                      cursor: desactive ? "not-allowed" : "pointer",
+                      textAlign: "left",
+                      width: "100%",
+                      opacity: desactive ? 0.55 : 1,
+                      border: `1.5px solid ${coche ? "#1d63dc" : (sombre ? "rgba(255,255,255,0.2)" : "#e2e8f0")}`,
+                      bgcolor: coche
+                        ? "rgba(29, 99, 220, 0.12)"
+                        : (sombre ? "rgba(255,255,255,0.06)" : "#ffffff"),
+                      transition: "border-color .15s ease, background-color .15s ease",
+                      "&:hover": { borderColor: desactive ? undefined : (coche ? "#1d63dc" : "#93c5fd") },
+                    }}
+                  >
+                    <Stack direction="row" alignItems="flex-start" spacing={1}>
+                      <Checkbox
+                        size="small"
+                        checked={coche}
+                        disabled={desactive}
+                        tabIndex={-1}
+                        disableRipple
+                        sx={{ p: 0, mt: "-2px" }}
+                      />
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="body2" fontWeight={700} sx={{ color: sombre ? "#fff" : "#0f172a" }}>
+                          {lang === "en" ? n.en : n.fr}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Paper>
+                );
+              })}
+            </Box>
+          </Box>
+
+          {/* Dimensionnement : grille 2×2 */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 1.5,
+              alignItems: "start",
+              mt: 1.5,
+            }}
+          >
+            <TextField
+              size={compact ? "small" : undefined}
+              type="number"
+              label={t("form.nbUsers")}
+              value={valeurs.nbUsers}
+              onChange={gererChangement("nbUsers")}
+              slotProps={{ htmlInput: { min: 0, max: 100000 } }}
+              sx={sxChamp}
+            />
+            <TextField
+              size={compact ? "small" : undefined}
+              type="number"
+              label={t("form.nbReseau")}
+              value={valeurs.nbReseau}
+              onChange={gererChangement("nbReseau")}
+              slotProps={{ htmlInput: { min: 0, max: 10000 } }}
+              sx={sxChamp}
+            />
+            <TextField
+              size={compact ? "small" : undefined}
+              type="number"
+              label={t("form.nbServeurs")}
+              value={valeurs.nbServeurs}
+              onChange={gererChangement("nbServeurs")}
+              slotProps={{ htmlInput: { min: 0, max: 10000 } }}
+              sx={sxChamp}
+            />
+            <TextField
+              size={compact ? "small" : undefined}
+              select
+              label={t("form.couverture")}
+              value={valeurs.couverture}
+              onChange={gererChangement("couverture")}
+              sx={sxChamp}
+              slotProps={{
+                inputLabel: { shrink: true },
+                select: { displayEmpty: true },
+              }}
+            >
+              {OPTIONS_COUVERTURE.map(({ valeur, cle }) => (
+                <MenuItem key={valeur} value={valeur}>{t(cle)}</MenuItem>
+              ))}
+            </TextField>
+          </Box>
+
+          {/* Votre besoin */}
+          <TextField
+            size={compact ? "small" : undefined}
+            label={t("form.votreBesoin")}
+            value={valeurs.message}
+            onChange={gererChangement("message")}
+            error={Boolean(erreurs.message)}
+            helperText={erreurs.message}
+            required
+            multiline
+            rows={compact ? 2 : 3}
+            sx={sxChamp}
+            slotProps={{ htmlInput: { maxLength: 2000 } }}
+          />
+        </Paper>
+
+        {/* ===== PANNEAU DROIT : coordonnées & estimation ===== */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 1.25, md: 1.5 },
+            borderRadius: "6px",
+            borderColor: sombre ? "rgba(255,255,255,0.15)" : "#cbd5e1",
+            bgcolor: sombre ? "rgba(255,255,255,0.04)" : "#fafcff",
+            boxShadow: "0 12px 32px rgba(2, 8, 23, 0.09), 0 2px 8px rgba(2, 8, 23, 0.04)",
+            display: "flex",
+            flexDirection: "column",
+            gap: compact ? 1 : 1.25,
+            height: "100%",
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: sombre ? "rgba(255,255,255,0.6)" : "#64748b",
+            }}
+          >
+            {M.coordonnees}
+          </Typography>
+
+          {/* Coordonnées : grille 2×2 */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 1.5,
+              alignItems: "start",
+            }}
+          >
+            <TextField
+              size={compact ? "small" : undefined}
+              label={t("form.nomComplet")}
+              value={valeurs.nom}
+              onChange={gererChangement("nom")}
+              error={Boolean(erreurs.nom)}
+              helperText={erreurs.nom}
+              required
+              autoComplete="name"
+              sx={sxChamp}
+              slotProps={{ htmlInput: { maxLength: 100 } }}
+            />
+            <TextField
+              size={compact ? "small" : undefined}
+              label={t("form.entreprise")}
+              value={valeurs.entreprise}
+              onChange={gererChangement("entreprise")}
+              autoComplete="organization"
+              sx={sxChamp}
+              slotProps={{ htmlInput: { maxLength: 150 } }}
+            />
+            <TextField
+              size={compact ? "small" : undefined}
+              label={t("form.emailPro")}
+              type="email"
+              value={valeurs.email}
+              onChange={gererChangement("email")}
+              error={Boolean(erreurs.email)}
+              helperText={erreurs.email}
+              required
+              autoComplete="email"
+              sx={sxChamp}
+              slotProps={{ htmlInput: { maxLength: 150 } }}
+            />
+            <TextField
+              size={compact ? "small" : undefined}
+              label={t("form.telephone")}
+              type="tel"
+              value={valeurs.telephone}
+              onChange={gererChangement("telephone")}
+              error={Boolean(erreurs.telephone)}
+              helperText={erreurs.telephone}
+              autoComplete="tel"
+              sx={sxChamp}
+              slotProps={{ htmlInput: { maxLength: 30 } }}
+            />
+          </Box>
+
+          {/* Estimation budgétaire indicative — prix client HT uniquement (jamais le CR ni la marge) */}
+          <Paper
+            variant="outlined"
+            sx={{
+              p: { xs: 1.25, sm: 1.5 },
+              borderRadius: 0,
+              borderColor: BFT_COLORS.gold,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              background: sombre
+                ? "linear-gradient(135deg, rgba(212,175,55,0.10), rgba(29,99,220,0.10))"
+                : "linear-gradient(135deg, rgba(212,175,55,0.08), rgba(29,99,220,0.06))",
+            }}
+          >
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: BFT_COLORS.gold, mb: 0.25 }}>
+              {lang === "en" ? "Indicative budget estimate" : "Estimation budgétaire indicative"}
+            </Typography>
+            <Typography
+              variant={compact ? "h5" : "h4"}
+              sx={{ fontWeight: 800, color: sombre ? "#fff" : "#0f172a", lineHeight: 1.1 }}
+            >
+              {FORMAT_ESTD.format(estimation.total)} € HT{lang === "en" ? " / month" : " / mois"}
+            </Typography>
+            <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "text.secondary" }}>
+              {!estimation.complet
+                ? (lang === "en"
+                    ? "Complete the services, level, and volume (users, network, servers) to see your estimate."
+                    : "Complétez les services, le niveau et le volume (postes, réseau, serveurs) pour voir votre estimation.")
+                : [
+                    servicesSelectionnes.map((s) => formatServiceLabel(serviceEnLangue(s, lang).titre)).join(" + "),
+                    `${estimation.nbUsers} ${lang === "en" ? "user(s)" : "utilisateur(s)"}`,
+                    estimation.nbReseau ? `${estimation.nbReseau} ${lang === "en" ? "network" : "réseau"}` : "",
+                    estimation.nbServeurs ? `${estimation.nbServeurs} ${lang === "en" ? "server(s)" : "serveur(s)"}` : "",
+                    lang === "en"
+                      ? { "part-time": "Part-time", "full-time": "Full-time", extended: "Extended", "24-7": "24/7" }[valeurs.couverture]
+                      : { "part-time": "Part-time 4h/j", "full-time": "Full-time 8h/j", extended: "Extended 12h/j", "24-7": "24h/24 7j/7" }[valeurs.couverture],
+                    complexiteEnvoyee ? `${lang === "en" ? "Level" : "Niveau"} ${complexiteEnvoyee}` : "",
+                  ].filter(Boolean).join(" · ")}
+            </Typography>
+            <Typography variant="caption" sx={{ display: "block", mt: 0.5, color: "text.secondary" }}>
+              {lang === "en"
+                ? "Indicative amount excl. tax — You will receive your official detailed quote within 24 business hours."
+                : "Montant indicatif hors taxes — Vous recevrez votre devis officiel détaillé sous 24h ouvrées."}
+            </Typography>
+          </Paper>
+
+          <Button
+            type="submit"
+            variant="contained"
+            color="secondary"
+            size="large"
+            fullWidth
+            disabled={envoiEnCours}
+            startIcon={
+              envoiEnCours ? <CircularProgress size={20} color="inherit" /> : <SendIcon />
+            }
+            sx={{ fontWeight: 700, borderRadius: 0, mt: "auto" }}
+          >
+            {envoiEnCours ? t("form.envoiEnCours") : t("form.envoyerDemande")}
+          </Button>
+        </Paper>
       </Box>
 
       {/* Champ piège anti-spam : invisible pour les humains */}
@@ -292,7 +841,24 @@ export default function QuoteForm({
       />
 
       {statut === "succes" && (
-        <Alert severity="success" variant={sombre ? "filled" : "standard"} sx={{ mt: 2 }}>
+        <Alert
+          severity="success"
+          variant={sombre ? "filled" : "standard"}
+          sx={{ mt: 2 }}
+          action={whatsappHref ? (
+            <Button
+              color="success"
+              size="small"
+              startIcon={<WhatsAppIcon />}
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{ fontWeight: 700, whiteSpace: "nowrap" }}
+            >
+              {M.whatsapp}
+            </Button>
+          ) : undefined}
+        >
           {t("form.succes")}
         </Alert>
       )}
@@ -302,19 +868,6 @@ export default function QuoteForm({
         </Alert>
       )}
 
-      <Button
-        type="submit"
-        variant="contained"
-        color="secondary"
-        size="large"
-        disabled={envoiEnCours}
-        startIcon={
-          envoiEnCours ? <CircularProgress size={20} color="inherit" /> : <SendIcon />
-        }
-        sx={{ mt: compact ? 1.5 : 2.5, fontWeight: 700, width: { xs: "100%", sm: "auto" } }}
-      >
-        {envoiEnCours ? t("form.envoiEnCours") : t("form.envoyerDemande")}
-      </Button>
     </Box>
   );
 }

@@ -184,8 +184,14 @@ export async function genererPdfDevis(devis, nomFichier) {
     return { designation: String(ligne.designation ?? "").trim() || "—", quantite, prix, total: quantite * prix };
   });
   const totalHt = lignes.reduce((somme, l) => somme + l.total, 0);
-  const tva = totalHt * TAUX_TVA;
+  // TVA paramétrable : 0 = facturation internationale hors taxes ;
+  // absent = 20 % (Madagascar) pour compatibilité avec les anciens appels.
+  const tauxTva = devis?.tauxTva === 0 ? 0 : TAUX_TVA;
+  const tva = totalHt * tauxTva;
   const totalTtc = totalHt + tva;
+  const libelleTva = tauxTva === 0
+    ? (langue === "en" ? "VAT 0%" : "TVA 0 %")
+    : L.tva;
   const fmt = (m) => formaterMontant(m, devise, langue);
 
   // ---------- En-tête ----------
@@ -306,7 +312,7 @@ export async function genererPdfDevis(devis, nomFichier) {
   y += 4;
   const totaux = [
     [L.totalHt, fmt(totalHt)],
-    [L.tva, fmt(tva)],
+    [libelleTva, fmt(tva)],
     [L.totalTtc, fmt(totalTtc)],
   ];
   doc.setFontSize(9);
@@ -347,9 +353,17 @@ export async function genererPdfDevis(devis, nomFichier) {
   }
 
   // ---------- SLA + conditions ----------
+  const conditions = tauxTva === 0
+    ? L.conditions.map((c, i) => (i === 1
+        ? (langue === "en"
+            ? "International billing excl. tax — VAT not applicable."
+            : "Facturation internationale hors taxes — TVA non applicable.")
+        : c))
+    : L.conditions;
+
   const blocs = [
     { titre: L.slaTitre, items: L.sla },
-    { titre: L.conditionsTitre, items: L.conditions },
+    { titre: L.conditionsTitre, items: conditions },
   ];
   for (const bloc of blocs) {
     const hauteursItems = bloc.items.map((item) => sautsDeLigne(doc, `• ${item}`, LARGEUR - 8).length * 4.4 + 2);

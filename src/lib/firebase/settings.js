@@ -195,9 +195,32 @@ export const MODALITES_DEFAUT = {
   ],
 };
 
+// Paramètres de tarification (document `parametres_site/tarifs`).
+// Formule officielle : CR = (CU + CI + CF) * KT * KS, puis PrixClientHT = CR * (1 + marge/100).
+//   CU = coût utilisateurs (progressif par tranche)
+//   CI = coût infrastructure (équipements réseau + serveurs)
+//   CF = frais fixes (supervision, gestion, ITSM, reporting, gouvernance)
+//   KT = coefficient technique, KS = coefficient de couverture
+export const TARIFS_DEFAUT = {
+  tranchesUsers: [
+    { max: 20, prix: 25 },
+    { max: 50, prix: 22 },
+    { max: 100, prix: 19 },
+    { max: 200, prix: 16 },
+    { max: null, prix: 13 },
+  ],
+  prixEquipementReseau: 40,
+  prixServeur: 60,
+  fraisFixes: 150,
+  coeffKT: { standard: 1.0, technique: 1.15, avance: 1.35, expert: 1.55 },
+  coeffKS: { "part-time": 0.65, "full-time": 1.0, extended: 1.35, "24-7": 2.5 },
+  margeDefaut: 35,
+};
+
 export const CONTACT_PAGE_DOC = "contactPage";
 
 export const DEFAULT_SETTINGS = {
+  tarifsConfig: TARIFS_DEFAUT,
   contactPage: {
     autresMoyensTitre: "Autres moyens de nous contacter",
     autresMoyensTitre_en: "Other ways to reach us",
@@ -237,6 +260,8 @@ function normaliserListeTextes(donnees, cle, defautTableau) {
 }
 
 function normaliserContenu(donnees, defaut) {
+  if (defaut === TARIFS_DEFAUT) return normaliserTarifs(donnees);
+
   const textes = Object.fromEntries(
     Object.entries(defaut)
       .filter(([, valeur]) => typeof valeur === "string")
@@ -324,4 +349,56 @@ export async function enregistrerContenu(accueil, avantages, modalites, contactP
   }
 
   await lot.commit();
+}
+
+const nombreTarif = (valeur, defaut) => {
+  const n = Number(valeur);
+  return Number.isFinite(n) && n >= 0 ? n : defaut;
+};
+
+/**
+ * Fusionne le document `parametres_site/tarifs` avec TARIFS_DEFAUT :
+ * tout champ absent ou invalide retombe sur la valeur par défaut.
+ */
+export function normaliserTarifs(donnees) {
+  const source = donnees && typeof donnees === "object" ? donnees : {};
+  const coef = (sourceCoef, defautCoef) =>
+    Object.fromEntries(
+      Object.keys(defautCoef).map((cle) => [cle, nombreTarif(sourceCoef?.[cle], defautCoef[cle])])
+    );
+
+  const tranchesBrutes =
+    Array.isArray(source.tranchesUsers) && source.tranchesUsers.length
+      ? source.tranchesUsers
+      : TARIFS_DEFAUT.tranchesUsers;
+
+  return {
+    tranchesUsers: tranchesBrutes.slice(0, 15).map((tranche) => ({
+      // `max: null` = dernière tranche illimitée ; les autres bornes sont des nombres.
+      max:
+        tranche?.max === null || tranche?.max === "" || tranche?.max === undefined
+          ? null
+          : Math.max(0, Number(tranche.max) || 0),
+      prix: nombreTarif(tranche?.prix, 0),
+    })),
+    prixEquipementReseau: nombreTarif(source.prixEquipementReseau, TARIFS_DEFAUT.prixEquipementReseau),
+    prixServeur: nombreTarif(source.prixServeur, TARIFS_DEFAUT.prixServeur),
+    fraisFixes: nombreTarif(source.fraisFixes, TARIFS_DEFAUT.fraisFixes),
+    coeffKT: coef(source.coeffKT, TARIFS_DEFAUT.coeffKT),
+    coeffKS: coef(source.coeffKS, TARIFS_DEFAUT.coeffKS),
+    margeDefaut: nombreTarif(source.margeDefaut, TARIFS_DEFAUT.margeDefaut),
+  };
+}
+
+const refTarifs = () => doc(db, COLLECTIONS.PARAMETRES, PARAMETRES_DOCS.TARIFS);
+
+export async function getTarifs() {
+  const docSnap = await getDoc(refTarifs());
+  return normaliserTarifs(docSnap.exists() ? docSnap.data() : {});
+}
+
+export async function enregistrerTarifs(valeurs) {
+  const normalise = normaliserTarifs(valeurs);
+  await setDoc(refTarifs(), { ...normalise, updatedAt: serverTimestamp() }, { merge: true });
+  return normalise;
 }

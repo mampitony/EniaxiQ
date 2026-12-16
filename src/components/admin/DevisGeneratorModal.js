@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import {
-  Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, IconButton, MenuItem, Stack, TextField, Tooltip, Typography,
+  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, FormControlLabel, IconButton, MenuItem, Stack, TextField, Tooltip, Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -12,6 +12,8 @@ import EmailIcon from "@mui/icons-material/Email";
 import emailjs from "@emailjs/browser";
 import { genererPdfDevis, LIBELLES_DEVIS } from "@/lib/devisPdf";
 import { updateDevisStatut } from "@/lib/firebase/devis";
+import { useTarifs } from "@/hooks/useSiteSettings";
+import useServices from "@/hooks/useServices";
 import { STATUTS_DEVIS } from "@/lib/constants";
 
 const TAUX_TVA = 0.2;
@@ -46,6 +48,8 @@ const TRADUCTIONS = {
     packs: "Packs types",
     totalHt: "Total HT",
     tva: "TVA 20 %",
+    tva0: "TVA 0 %",
+    tvaOption: "Appliquer la TVA 20 % (Madagascar)",
     totalTtc: "Total TTC",
     message: "Message d'accompagnement au client",
     messagePlaceholder: "Ex. Bonjour, suite à notre échange, voici notre proposition chiffrée...",
@@ -54,6 +58,45 @@ const TRADUCTIONS = {
       supervision: "Supervision Équipements",
       miseEnPlace: "Mise en place & Audit",
       ingenieur: "Ingénieur dédié",
+    },
+    calculTitre: "Calculateur de tarif — CR → Prix client",
+    nbUsers: "Utilisateurs / postes",
+    nbReseau: "Équipements réseau",
+    nbServeurs: "Serveurs / stockage",
+    couverture: "Couverture (KS)",
+    niveauTechnique: "Niveau technique (KT)",
+    marge: "Marge (%)",
+    margeDefaut: "marge par défaut",
+    cu: "CU utilisateurs",
+    ci: "CI infrastructure",
+    cf: "CF frais fixes",
+    cr: "CR coût de revient",
+    prixClient: "Prix client HT",
+    injecter: "Injecter dans les lignes",
+    injecte: "Ligne de prestation injectée dans le devis.",
+    couvPartTime: "Part-time 4h/j",
+    couvFullTime: "Full-time 8h/j",
+    couvExtended: "Extended 12h/j",
+    couv247: "24h/24 7j/7",
+    ktStandard: "Standard",
+    ktTechnique: "Technique",
+    ktAvance: "Avancé",
+    ktExpert: "Expert",
+    prestationsCochees: "Prestations cochées par le client",
+    servicesDemandes: "Services demandés par le client",
+    niveau: "Niveau",
+    estimationClient: "Estimation indicative communiquée au client",
+    modalites: {
+      assistance: "Assistance ponctuelle",
+      maintenance: "Contrat de maintenance",
+      infogerance: "Infogérance",
+      ingenieur: "Ingénieur dédié",
+    },
+    envs: { cloud: "Cloud", "sur-site": "Sur site", hybride: "Hybride" },
+    delais: {
+      urgent: "Urgent — sous 48 h",
+      semaine: "Sous 1 semaine",
+      planifie: "Planifié / à définir",
     },
     telechargerPdf: "Télécharger le PDF",
     envoyerEmail: "Envoyer le devis par Email",
@@ -88,6 +131,8 @@ const TRADUCTIONS = {
     packs: "Standard packs",
     totalHt: "Total excl. tax",
     tva: "VAT 20%",
+    tva0: "VAT 0%",
+    tvaOption: "Apply 20% VAT (Madagascar)",
     totalTtc: "Total incl. tax",
     message: "Cover message to client",
     messagePlaceholder: "E.g. Hello, following our discussion, here is our priced proposal...",
@@ -96,6 +141,45 @@ const TRADUCTIONS = {
       supervision: "Equipment Monitoring",
       miseEnPlace: "Implementation & Audit",
       ingenieur: "Dedicated Engineer",
+    },
+    calculTitre: "Rate calculator — CR → Client price",
+    nbUsers: "Users / workstations",
+    nbReseau: "Network equipment",
+    nbServeurs: "Servers / storage",
+    couverture: "Coverage (KS)",
+    niveauTechnique: "Technical level (KT)",
+    marge: "Margin (%)",
+    margeDefaut: "default margin",
+    cu: "CU users",
+    ci: "CI infrastructure",
+    cf: "CF fixed fees",
+    cr: "CR cost price",
+    prixClient: "Client price excl. tax",
+    injecter: "Insert into lines",
+    injecte: "Service line added to the quote.",
+    couvPartTime: "Part-time 4h/day",
+    couvFullTime: "Full-time 8h/day",
+    couvExtended: "Extended 12h/day",
+    couv247: "24/7",
+    ktStandard: "Standard",
+    ktTechnique: "Technical",
+    ktAvance: "Advanced",
+    ktExpert: "Expert",
+    prestationsCochees: "Service items checked by the client",
+    servicesDemandes: "Services requested by the client",
+    niveau: "Level",
+    estimationClient: "Indicative estimate shown to the client",
+    modalites: {
+      assistance: "One-off assistance",
+      maintenance: "Maintenance contract",
+      infogerance: "Managed services",
+      ingenieur: "Dedicated engineer",
+    },
+    envs: { cloud: "Cloud", "sur-site": "On-premise", hybride: "Hybrid" },
+    delais: {
+      urgent: "Urgent — within 48h",
+      semaine: "Within 1 week",
+      planifie: "Scheduled / to be defined",
     },
     telechargerPdf: "Download PDF",
     envoyerEmail: "Send quote by Email",
@@ -112,6 +196,47 @@ function genererNumero() {
   const annee = new Date().getFullYear();
   const suffixe = String(Math.floor(Math.random() * 900) + 100);
   return `BFT-${annee}-${suffixe}`;
+}
+
+// KT déduit automatiquement : niveau d'intervention le plus élevé choisi par
+// le client sur ses services (repli sur le numéro de service pour les
+// anciennes demandes sans `niveau`).
+const RANG_KT = { standard: 0, technique: 1, avance: 2, expert: 3 };
+const KT_PAR_RANG = ["standard", "technique", "avance", "expert"];
+const RANG_KT_PAR_NUMERO = { "01": 0, "02": 1, "05": 1, "03": 2, "06": 2, "04": 3 };
+
+// Niveau client → coefficient KT. N2 couvre « technique/avance » : on retient
+// « technique » (1.15) — passez à "avance" si vous préférez 1.35 pour le N2.
+const KT_PAR_NIVEAU = {
+  n1: "standard",
+  n2: "technique",
+  n3: "expert",
+  // Anciennes valeurs stockées avant l'introduction des N1–N3.
+  standard: "standard",
+  technique: "technique",
+  avance: "avance",
+  expert: "expert",
+};
+
+// Niveau global du client (`complexite` = "N1"/"N2"/"N3") → coefficient KT.
+// Accepte aussi les anciennes valeurs stockées (standard/technique/avance/expert).
+const KT_PAR_COMPLEXITE = {
+  n1: "standard", N1: "standard",
+  n2: "technique", N2: "technique",
+  n3: "expert", N3: "expert",
+  standard: "standard", technique: "technique", avance: "avance", expert: "expert",
+};
+
+// Affichage court du niveau (aussi pour les anciennes valeurs).
+const NIVEAU_AFFICHAGE = {
+  n1: "N1", n2: "N2", n3: "N3",
+  N1: "N1", N2: "N2", N3: "N3",
+  standard: "N1", technique: "N2", avance: "N2", expert: "N3",
+};
+
+function normaliserNumero(numero) {
+  const chiffres = String(numero ?? "").match(/\d+/)?.[0] ?? "";
+  return chiffres ? chiffres.padStart(2, "0") : "";
 }
 
 function ligneVide(designation = "") {
@@ -165,6 +290,10 @@ function construireMessageEmail(devis, lignes, totaux) {
     `• ${l.designation}\n  ${l.quantite} × ${fmt(l.prixUnitaire)} = ${fmt(l.quantite * l.prixUnitaire)}`
   ).join("\n");
 
+  const libelleTva = devis.tauxTva === 0
+    ? (langue === "en" ? "VAT 0%" : "TVA 0 %")
+    : L.tva;
+
   const intro = langue === "en"
     ? `Hello ${devis.client.nom || ""},\n\nPlease find our official quote ${devis.numero} for ${devis.client.entreprise || devis.client.nom || ""}. It is valid for ${devis.validiteJours} days.`
     : `Bonjour ${devis.client.nom || ""},\n\nVeuillez trouver notre devis officiel ${devis.numero} pour ${devis.client.entreprise || devis.client.nom || ""}. Il est valable ${devis.validiteJours} jours.`;
@@ -181,7 +310,7 @@ function construireMessageEmail(devis, lignes, totaux) {
     lignesTexte,
     "",
     `${L.totalHt.padEnd(20, " ")} ${fmt(totaux.totalHt)}`,
-    `${L.tva.padEnd(20, " ")} ${fmt(totaux.tva)}`,
+    `${libelleTva.padEnd(20, " ")} ${fmt(totaux.tva)}`,
     `${L.totalTtc.padEnd(20, " ")} ${fmt(totaux.totalTtc)}`,
     "",
     devis.message ? `${L.message} :\n${devis.message}` : "",
@@ -216,10 +345,70 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
   const [serviceTitre, setServiceTitre] = useState(demande?.serviceTitre ?? "");
   const [lignes, setLignes] = useState(() => [ligneVide(demande?.serviceTitre ?? "")]);
   const [message, setMessage] = useState("");
+  // Facturation internationale hors taxes par défaut ; la TVA 20 % (Madagascar)
+  // ne s'applique que si elle est explicitement demandée.
+  const [appliquerTva, setAppliquerTva] = useState(false);
+  // Clé de la demande déjà pré-remplie automatiquement (une seule fois).
+  const [cleAutoFaite, setCleAutoFaite] = useState("");
   const [busy, setBusy] = useState(null);
   const [messageEtat, setMessageEtat] = useState(null);
 
+  // Catalogue services : permet de retrouver le `numero` (01–06) de chaque
+  // service coché par le client pour déduire le KT automatiquement.
+  const { services: catalogueServices } = useServices();
+
+  // Services cochés par le client, résolus contre le catalogue (numéro 01–06
+  // pour l'affichage et le niveau d'intervention choisi).
+  const servicesDemande = useMemo(() => {
+    const selection = Array.isArray(demande?.servicesSelectionnes) ? demande.servicesSelectionnes : [];
+    return selection
+      .map((item) => {
+        const id = String(item?.id ?? "").trim();
+        const titre = String(item?.titre ?? "").trim();
+        const service = catalogueServices.find((s) => s.id === id)
+          ?? catalogueServices.find((s) => String(s.titre ?? "").trim() === titre);
+        const niveau = String(item?.niveau ?? "").trim().toLowerCase();
+        return {
+          id,
+          titre,
+          numero: normaliserNumero(service?.numero ?? item?.numero),
+          niveau,
+        };
+      })
+      .filter((s) => s.titre || s.id);
+  }, [demande, catalogueServices]);
+
+  // KT le plus élevé parmi les niveaux choisis ("" si aucun ne correspond).
+  const ktAuto = useMemo(() => {
+    let meilleur = -1;
+    for (const s of servicesDemande) {
+      // Niveau explicite prioritaire, sinon déduction historique par numéro.
+      const ktCandidat = KT_PAR_NIVEAU[s.niveau];
+      const rang = ktCandidat != null
+        ? RANG_KT[ktCandidat]
+        : (RANG_KT_PAR_NUMERO[s.numero] ?? -1);
+      if (rang > meilleur) meilleur = rang;
+    }
+    return meilleur >= 0 ? KT_PAR_RANG[meilleur] : "";
+  }, [servicesDemande]);
+
+  // Calculateur de tarif : pré-rempli depuis la demande client quand elle existe.
+  const { donnees: tarifs } = useTarifs();
+  const [calcul, setCalcul] = useState(() => ({
+    nbUsers: Math.max(0, Math.floor(Number(demande?.nbUsers) || 10)),
+    nbReseau: Math.max(0, Math.floor(Number(demande?.nbReseau) || 0)),
+    nbServeurs: Math.max(0, Math.floor(Number(demande?.nbServeurs) || 0)),
+    couverture: demande?.couverture ?? "full-time",
+    // Niveau global choisi par le client (complexite = N1/N2/N3) prioritaire ;
+    // sinon "" = déduction auto depuis les services cochés.
+    kt: KT_PAR_COMPLEXITE[String(demande?.complexite ?? "").trim()] ?? "",
+    marge: "", // vide = marge par défaut des tarifs Firestore
+  }));
+
   const L = TRADUCTIONS[langue];
+
+  // KT effectif : choix manuel > complexité de la demande > déduction auto > standard.
+  const ktEffectif = calcul.kt || ktAuto || "standard";
 
   const lignesNormalisees = useMemo(
     () => lignes.map((l) => ({
@@ -230,11 +419,169 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
     [lignes]
   );
 
+  const tauxTva = appliquerTva ? TAUX_TVA : 0;
+
   const totaux = useMemo(() => {
     const totalHt = lignesNormalisees.reduce((s, l) => s + l.quantite * l.prixUnitaire, 0);
-    const tva = totalHt * TAUX_TVA;
+    const tva = totalHt * tauxTva;
     return { totalHt, tva, totalTtc: totalHt + tva };
-  }, [lignesNormalisees]);
+  }, [lignesNormalisees, tauxTva]);
+
+  // CR = (CU + CI + CF) * KT * KS ; PrixClientHT = CR * (1 + marge/100).
+  // CR et la marge restent internes : seul le prix client part dans le devis.
+  const resultats = useMemo(() => {
+    const nbUsers = Math.max(0, Math.floor(Number(calcul.nbUsers) || 0));
+    const nbReseau = Math.max(0, Math.floor(Number(calcul.nbReseau) || 0));
+    const nbServeurs = Math.max(0, Math.floor(Number(calcul.nbServeurs) || 0));
+
+    // CU progressif : chaque tranche ne paie que les utilisateurs qu'elle couvre.
+    let cu = 0;
+    let debut = 0;
+    for (const tranche of tarifs?.tranchesUsers ?? []) {
+      const fin = tranche.max ?? Infinity;
+      const quantite = Math.max(0, Math.min(nbUsers, fin) - debut);
+      if (quantite <= 0) break;
+      cu += quantite * (Number(tranche.prix) || 0);
+      debut = fin;
+      if (fin === Infinity) break;
+    }
+
+    const ci =
+      nbReseau * (Number(tarifs?.prixEquipementReseau) || 0) +
+      nbServeurs * (Number(tarifs?.prixServeur) || 0);
+    const cf = Number(tarifs?.fraisFixes) || 0;
+    const kt = Number(tarifs?.coeffKT?.[ktEffectif]) || 1;
+    const ks = Number(tarifs?.coeffKS?.[calcul.couverture]) || 1;
+    const cr = (cu + ci + cf) * kt * ks;
+    const marge =
+      calcul.marge === "" || calcul.marge == null
+        ? Number(tarifs?.margeDefaut) || 0
+        : Number(calcul.marge) || 0;
+    const prixClient = cr * (1 + marge / 100);
+
+    return { nbUsers, nbReseau, nbServeurs, cu, ci, cf, kt, ks, cr, marge, prixClient };
+  }, [calcul, tarifs, ktEffectif]);
+
+  function majCalcul(champ, valeur) {
+    setCalcul((precedent) => ({ ...precedent, [champ]: valeur }));
+  }
+
+  const COUVERTURES = [
+    { valeur: "part-time", fr: "Part-time 4h/j", en: "Part-time 4h/day" },
+    { valeur: "full-time", fr: "Full-time 8h/j", en: "Full-time 8h/day" },
+    { valeur: "extended", fr: "Extended 12h/j", en: "Extended 12h/day" },
+    { valeur: "24-7", fr: "24h/24 7j/7", en: "24/7" },
+  ];
+  const NIVEAUX_KT = [
+    { valeur: "standard", fr: "Standard", en: "Standard" },
+    { valeur: "technique", fr: "Technique", en: "Technical" },
+    { valeur: "avance", fr: "Avancé", en: "Advanced" },
+    { valeur: "expert", fr: "Expert", en: "Expert" },
+  ];
+
+  // Affichage court du niveau choisi (N1 / N2 / N3, ou valeur brute en secours).
+  const libelleNiveau = (niveau) =>
+    niveau ? (NIVEAU_AFFICHAGE[niveau.toLowerCase()] ?? niveau) : "";
+
+  // Désignation d'une ligne : "01 — Titre service" (le niveau global est
+  // déjà affiché dans l'encadré « Services demandés », pas sur chaque ligne).
+  function designationPourService(cible) {
+    return [cible.numero, cible.titre || cible.id].filter(Boolean).join(" — ");
+  }
+
+  function injecterLignes() {
+    const cibles = servicesDemande.filter((s) => s.titre || s.id);
+
+    // Aucun service coché : repli sur l'ancienne ligne générique.
+    if (!cibles.length) {
+      const couverture = COUVERTURES.find((c) => c.valeur === calcul.couverture);
+      const libelleCouverture = couverture ? (langue === "en" ? couverture.en : couverture.fr) : calcul.couverture;
+      const details = [
+        `${resultats.nbUsers} ${langue === "en" ? "user(s)/workstation(s)" : "utilisateur(s)/poste(s)"}`,
+        resultats.nbReseau ? `${resultats.nbReseau} ${langue === "en" ? "network equipment" : "équipement(s) réseau"}` : "",
+        resultats.nbServeurs ? `${resultats.nbServeurs} ${langue === "en" ? "server(s)/storage" : "serveur(s)/stockage"}` : "",
+      ].filter(Boolean).join(", ");
+      const designation = langue === "en"
+        ? `Managed services — ${details} — ${libelleCouverture}`
+        : `Infogérance — ${details} — ${libelleCouverture}`;
+      ajouterLigne({
+        designation,
+        quantite: 1,
+        prixUnitaire: Math.round(resultats.prixClient * 100) / 100,
+      });
+      setMessageEtat({ severity: "info", texte: L.injecte ?? "" });
+      return;
+    }
+
+    // Répartition exacte du PrixClientHT sur les services cochés :
+    // parts égales en centimes, le reste va sur la dernière ligne.
+    const totalCentimes = Math.round(resultats.prixClient * 100);
+    const partCentimes = Math.floor(totalCentimes / cibles.length);
+    let cumul = 0;
+    const nouvellesLignes = cibles.map((cible, index) => {
+      const centimes = index === cibles.length - 1
+        ? totalCentimes - cumul
+        : partCentimes;
+      cumul += centimes;
+      return {
+        designation: designationPourService(cible),
+        quantite: 1,
+        prixUnitaire: centimes / 100,
+      };
+    });
+
+    setLignes((precedentes) => [...precedentes, ...nouvellesLignes]);
+    setMessageEtat({ severity: "info", texte: L.injecte ?? "" });
+  }
+
+  // Pré-remplissage automatique à l'ouverture sur une demande client : les
+  // lignes de prestations reçoivent les vrais montants HT (estimationHT si
+  // disponible, sinon le prix client recalculé), répartis sur les services
+  // cochés — plus jamais de devis à 0,00 €. Ajustement d'état au rendu
+  // (pattern React officiel), une seule fois par demande.
+  const cleAutoRemplissage = open && demande?.id ? String(demande.id) : "";
+  if (
+    cleAutoRemplissage &&
+    cleAutoFaite !== cleAutoRemplissage &&
+    tarifs &&
+    lignes.every((l) => !(Number(l.prixUnitaire) > 0))
+  ) {
+    setCleAutoFaite(cleAutoRemplissage);
+    const montant = Number(demande?.estimationHT) > 0
+      ? Number(demande.estimationHT)
+      : resultats.prixClient;
+    const cibles = servicesDemande.filter((s) => s.titre || s.id);
+
+    if (montant > 0 && !cibles.length) {
+      const couverture = COUVERTURES.find((c) => c.valeur === calcul.couverture);
+      const libelleCouverture = couverture ? (langue === "en" ? couverture.en : couverture.fr) : calcul.couverture;
+      const details = [
+        `${resultats.nbUsers} ${langue === "en" ? "user(s)/workstation(s)" : "utilisateur(s)/poste(s)"}`,
+        resultats.nbReseau ? `${resultats.nbReseau} ${langue === "en" ? "network equipment" : "équipement(s) réseau"}` : "",
+        resultats.nbServeurs ? `${resultats.nbServeurs} ${langue === "en" ? "server(s)/storage" : "serveur(s)/stockage"}` : "",
+      ].filter(Boolean).join(", ");
+      setLignes([{
+        designation: langue === "en"
+          ? `Managed services — ${details} — ${libelleCouverture}`
+          : `Infogérance — ${details} — ${libelleCouverture}`,
+        quantite: 1,
+        prixUnitaire: Math.round(montant * 100) / 100,
+      }]);
+    } else if (montant > 0) {
+      const totalCentimes = Math.round(montant * 100);
+      const partCentimes = Math.floor(totalCentimes / cibles.length);
+      let cumul = 0;
+      setLignes(cibles.map((cible, index) => {
+        const centimes = index === cibles.length - 1 ? totalCentimes - cumul : partCentimes;
+        cumul += centimes;
+        return {
+          designation: designationPourService(cible),
+          quantite: 1,
+          prixUnitaire: centimes / 100,
+        };
+      }));
+    }
+  }
 
   const lignesPdf = lignesNormalisees
     .filter((l) => l.designation || l.quantite || l.prixUnitaire)
@@ -268,6 +615,7 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
       serviceTitre: serviceTitre.trim(),
       lignes: lignesPdf,
       message: message.trim(),
+      tauxTva,
     };
   }
 
@@ -375,6 +723,37 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
               onChange={(e) => setServiceTitre(e.target.value)} />
           )}
 
+          {servicesDemande.length > 0 && (
+            <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1, p: 1.5 }}>
+              <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                {L.servicesDemandes}
+                {libelleNiveau(demande?.complexite) && ` — ${L.niveau} : ${libelleNiveau(demande.complexite)}`} :
+              </Typography>
+              <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, maxHeight: 140, overflow: "auto" }}>
+                {servicesDemande.map((service, index) => (
+                  <li key={index}>
+                    <Typography variant="body2">
+                      {[service.numero, service.titre || service.id].filter(Boolean).join(" — ")}
+                      {service.niveau && (
+                        <Typography component="span" variant="body2" color="text.secondary">
+                          {` — ${L.niveau} : ${libelleNiveau(service.niveau)}`}
+                        </Typography>
+                      )}
+                    </Typography>
+                  </li>
+                ))}
+              </Box>
+            </Box>
+          )}
+
+          {Number(demande?.estimationHT) > 0 && (
+            <Alert severity="info" sx={{ py: 0.5 }}>
+              <Typography variant="body2">
+                {L.estimationClient} : <strong>{fmt(Number(demande.estimationHT))} HT</strong>
+              </Typography>
+            </Alert>
+          )}
+
           <Divider textAlign="left"><Typography variant="overline" color="text.secondary">{L.lignes}</Typography></Divider>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             <Typography variant="body2" color="text.secondary" sx={{ alignSelf: "center" }}>{L.packs} :</Typography>
@@ -413,14 +792,72 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
             </Button>
           </Stack>
 
+          <Divider textAlign="left"><Typography variant="overline" color="text.secondary">{L.calculTitre}</Typography></Divider>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+            <TextField size="small" type="number" label={L.nbUsers} value={calcul.nbUsers}
+              onChange={(e) => majCalcul("nbUsers", e.target.value)}
+              slotProps={{ htmlInput: { min: 0, step: 1 } }} sx={{ flex: 1 }} />
+            <TextField size="small" type="number" label={L.nbReseau} value={calcul.nbReseau}
+              onChange={(e) => majCalcul("nbReseau", e.target.value)}
+              slotProps={{ htmlInput: { min: 0, step: 1 } }} sx={{ flex: 1 }} />
+            <TextField size="small" type="number" label={L.nbServeurs} value={calcul.nbServeurs}
+              onChange={(e) => majCalcul("nbServeurs", e.target.value)}
+              slotProps={{ htmlInput: { min: 0, step: 1 } }} sx={{ flex: 1 }} />
+            <TextField select size="small" label={L.couverture} value={calcul.couverture}
+              onChange={(e) => majCalcul("couverture", e.target.value)} sx={{ flex: 1 }}>
+              {COUVERTURES.map((c) => (
+                <MenuItem key={c.valeur} value={c.valeur}>{langue === "en" ? c.en : c.fr}</MenuItem>
+              ))}
+            </TextField>
+            <TextField select size="small" label={L.niveauTechnique} value={ktEffectif}
+              onChange={(e) => majCalcul("kt", e.target.value)} sx={{ flex: 1 }}>
+              {NIVEAUX_KT.map((n) => (
+                <MenuItem key={n.valeur} value={n.valeur}>{langue === "en" ? n.en : n.fr}</MenuItem>
+              ))}
+            </TextField>
+            <TextField size="small" type="number" label={L.marge}
+              value={calcul.marge === "" ? "" : calcul.marge}
+              placeholder={String(tarifs?.margeDefaut ?? "")}
+              onChange={(e) => majCalcul("marge", e.target.value)}
+              slotProps={{ htmlInput: { min: 0, step: 0.1 } }} sx={{ width: { xs: "100%", sm: 120 } }} />
+          </Stack>
+
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} justifyContent="space-between">
+            <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+              <Typography variant="body2" color="text.secondary">{L.cu} : <strong>{fmt(resultats.cu)}</strong></Typography>
+              <Typography variant="body2" color="text.secondary">{L.ci} : <strong>{fmt(resultats.ci)}</strong></Typography>
+              <Typography variant="body2" color="text.secondary">{L.cf} : <strong>{fmt(resultats.cf)}</strong></Typography>
+              <Typography variant="body2" color="text.secondary">{L.cr} : <strong>{fmt(resultats.cr)}</strong></Typography>
+            </Stack>
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <Typography variant="subtitle1" fontWeight={700}>
+                {L.prixClient} : {fmt(resultats.prixClient)}
+              </Typography>
+              <Button size="small" variant="outlined" onClick={injecterLignes}>
+                {L.injecter}
+              </Button>
+            </Stack>
+          </Stack>
+
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} justifyContent="space-between">
             <TextField size="small" label={L.message} value={message} multiline minRows={2} fullWidth
               placeholder={L.messagePlaceholder}
               onChange={(e) => setMessage(e.target.value)} />
             <Stack spacing={0.5} sx={{ minWidth: 200, justifyContent: "center" }}>
               <Typography variant="body2" color="text.secondary">{L.totalHt} : <strong>{fmt(totaux.totalHt)}</strong></Typography>
-              <Typography variant="body2" color="text.secondary">{L.tva} : <strong>{fmt(totaux.tva)}</strong></Typography>
+              <Typography variant="body2" color="text.secondary">{appliquerTva ? L.tva : L.tva0} : <strong>{fmt(totaux.tva)}</strong></Typography>
               <Typography variant="h6">{L.totalTtc} : {fmt(totaux.totalTtc)}</Typography>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={appliquerTva}
+                    onChange={(e) => setAppliquerTva(e.target.checked)}
+                  />
+                }
+                label={L.tvaOption}
+                sx={{ mt: 0.5, "& .MuiTypography-root": { fontSize: "0.8rem" } }}
+              />
             </Stack>
           </Stack>
         </Stack>

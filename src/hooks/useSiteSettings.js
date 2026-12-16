@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
   AVANTAGES_DEFAUT,
   MODALITES_DEFAUT,
+  TARIFS_DEFAUT,
   construireLiens,
   enregistrerGeneral,
   getGeneral,
@@ -140,6 +141,14 @@ export function useModalites() {
 
 export function useContactPage() {
   return useDocumentContenu(CONTACT_PAGE_DOC, DEFAULT_SETTINGS.contactPage);
+}
+
+/**
+ * Paramètres de tarification (document `parametres_site/tarifs`) :
+ * tranches utilisateurs, prix infrastructure, frais fixes, coefficients KT/KS, marge.
+ */
+export function useTarifs() {
+  return useDocumentContenu(PARAMETRES_DOCS.TARIFS, TARIFS_DEFAUT);
 }
 
 /**
