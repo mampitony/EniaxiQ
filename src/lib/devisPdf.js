@@ -5,11 +5,17 @@ const MARGE = 16;
 const LARGEUR = 210 - MARGE * 2;
 const MAX_Y = 285;
 
-const NAVY = [3, 14, 41];
-const BLEU = [29, 99, 220];
-const OR = [245, 184, 0];
-const GRIS = [100, 116, 139];
-const LIGNE = [226, 232, 240];
+// Palette officielle Brothers of Future Tech.
+const NAVY = [2, 8, 23];        // #020817 bleu nuit
+const NAVY_2 = [15, 23, 42];    // #0f172a
+const BLEU = [29, 99, 220];     // #1d63dc bleu royal
+const BLEU_CLAIR = [147, 197, 253]; // #93c5fd
+const OR = [245, 184, 0];       // #f5b800 or doré
+const OR_FONCE = [180, 83, 9];  // #b45309
+const GRIS = [100, 116, 139];   // #64748b gris ardoise
+const GRIS_CLAIR = [148, 163, 184]; // #94a3b8
+const FOND = [248, 250, 252];   // #f8fafc
+const LIGNE = [226, 232, 240];  // #e2e8f0
 
 const COORDONNEES = {
   site: "https://bft-tech.pages.dev",
@@ -22,11 +28,13 @@ const TAUX_TVA = 0.2; // TVA Madagascar 20 %
 export const LIBELLES_DEVIS = {
   fr: {
     titre: "DEVIS",
+    badgeDevis: "DEVIS OFFICIEL",
     sousTitre: "Brothers of Future Tech — Services IT, Cloud & Cybersécurité",
     numero: "N° de devis",
     date: "Date d'émission",
     validite: "Validité",
     factureA: "Facturé à",
+    perimetre: "Périmètre & service demandé",
     entreprise: "Entreprise",
     email: "Email",
     telephone: "Téléphone",
@@ -62,11 +70,13 @@ export const LIBELLES_DEVIS = {
   },
   en: {
     titre: "QUOTE",
+    badgeDevis: "OFFICIAL QUOTE",
     sousTitre: "Brothers of Future Tech — IT Services, Cloud & Cybersecurity",
     numero: "Quote no.",
     date: "Issue date",
     validite: "Validity",
     factureA: "Billed to",
+    perimetre: "Scope & requested service",
     entreprise: "Company",
     email: "Email",
     telephone: "Phone",
@@ -196,165 +206,254 @@ export async function construireDocDevis(devis) {
     : L.tva;
   const fmt = (m) => formaterMontant(m, devise, langue);
 
-  // ---------- En-tête ----------
+  // ================= EN-TÊTE : bandeau bleu nuit pleine largeur =================
+  const HAUTEUR_ENTETE = 42;
+  doc.setFillColor(...NAVY);
+  doc.rect(0, 0, 210, HAUTEUR_ENTETE, "F");
+  // Liseré doré de 2 mm en bas du bandeau.
+  doc.setFillColor(...OR);
+  doc.rect(0, HAUTEUR_ENTETE, 210, 2, "F");
+
   const logo = await chargerLogo();
-  let xTexte = MARGE + 20;
+  let xTexte = MARGE + 17;
   if (logo) {
     try {
-      doc.addImage(logo, "PNG", MARGE, 12, 16, 16);
+      doc.addImage(logo, "PNG", MARGE, 9, 14, 14);
     } catch {
       xTexte = MARGE;
     }
   }
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(15);
-  doc.setTextColor(...NAVY);
-  doc.text("BROTHERS OF FUTURE TECH", xTexte, 18);
+  doc.setFontSize(13);
+  doc.setTextColor(255, 255, 255);
+  doc.text("BROTHERS OF FUTURE TECH", xTexte, 15);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.setTextColor(...GRIS);
-  doc.text(L.sousTitre, xTexte, 24);
-  doc.text(COORDONNEES.site, xTexte, 29);
-  doc.text(COORDONNEES.email, xTexte, 33.5);
-  doc.text(COORDONNEES.telephone, xTexte, 38);
+  doc.setTextColor(...BLEU_CLAIR);
+  doc.text(L.sousTitre, xTexte, 20.5);
+  doc.setFontSize(7.5);
+  doc.setTextColor(203, 213, 225);
+  doc.text(
+    `${COORDONNEES.site}  •  ${COORDONNEES.email}  •  ${COORDONNEES.telephone}`,
+    xTexte, 26
+  );
 
-  // Titre du document à droite
+  // Badge doré "DEVIS OFFICIEL" / "OFFICIAL QUOTE".
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(24);
-  doc.setTextColor(...BLEU);
-  doc.text(L.titre, 210 - MARGE, 16, { align: "right" });
+  doc.setFontSize(7.5);
+  const badgeTexte = L.badgeDevis;
+  const badgeL = doc.getTextWidth(badgeTexte) + 9;
+  const badgeX = 210 - MARGE - badgeL;
+  doc.setFillColor(...OR);
+  doc.roundedRect(badgeX, 7, badgeL, 6, 2, 2, "F");
+  doc.setTextColor(...NAVY);
+  doc.text(badgeTexte, badgeX + badgeL / 2, 11.2, { align: "center" });
+
+  // Bloc méta blanc/translucide : n°, date, validité.
+  const metaX = 118;
+  const metaW = 210 - MARGE - metaX;
+  const metaY = 16;
+  const metaH = 23;
+  doc.setFillColor(...NAVY_2);
   doc.setDrawColor(...OR);
-  doc.setLineWidth(1.4);
-  doc.line(150, 19, 210 - MARGE, 19);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
-  const metaX = 138;
-  doc.text(`${L.numero} : ${devis.numero}`, metaX, 25);
-  doc.text(`${L.date} : ${formaterDate(devis.date, langue)}`, metaX, 30);
-  doc.text(`${L.validite} : ${devis.validiteJours} ${langue === "en" ? "days" : "jours"}`, metaX, 35);
-
-  let y = 46;
-  doc.setDrawColor(...LIGNE);
   doc.setLineWidth(0.3);
-  doc.line(MARGE, y, 210 - MARGE, y);
-  y += 5;
-
-  // ---------- Client + service demandé ----------
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(...GRIS);
-  doc.text(L.factureA.toUpperCase(), MARGE, y);
-  y += 5;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(...NAVY);
-  doc.text(devis.client?.nom || "—", MARGE, y);
-  y += 5;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...GRIS);
-  if (devis.client?.entreprise) { doc.text(devis.client.entreprise, MARGE, y); y += 4.5; }
-  if (devis.client?.email) { doc.text(devis.client.email, MARGE, y); y += 4.5; }
-  if (devis.client?.telephone) { doc.text(devis.client.telephone, MARGE, y); y += 4.5; }
-
-  if (devis.serviceTitre) {
-    const sx = 120;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(...GRIS);
-    doc.text(L.serviceDemande.toUpperCase(), sx, 53);
+  doc.roundedRect(metaX, metaY, metaW, metaH, 2, 2, "FD");
+  const metas = [
+    [L.numero, String(devis.numero)],
+    [L.date, formaterDate(devis.date, langue)],
+    [L.validite, `${devis.validiteJours} ${langue === "en" ? "days" : "jours"}`],
+  ];
+  metas.forEach(([label, valeur], i) => {
+    const yy = metaY + 6.5 + i * 5.6;
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(...NAVY);
-    const serviceLignes = sautsDeLigne(doc, devis.serviceTitre, 210 - MARGE - sx);
-    doc.text(serviceLignes, sx, 58);
-  }
-  y = Math.max(y, 60) + 2;
+    doc.setFontSize(7.5);
+    doc.setTextColor(...GRIS_CLAIR);
+    doc.text(label, metaX + 3.5, yy);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(255, 255, 255);
+    doc.text(String(valeur), metaX + metaW - 3.5, yy, { align: "right" });
+  });
 
-  // ---------- Tableau des lignes ----------
+  let y = HAUTEUR_ENTETE + 7;
+
+  // ================= CARTES CLIENT & PÉRIMÈTRE (2 colonnes, hauteur dynamique) =================
+  const carteW = (LARGEUR - 6) / 2;
+  const contenuW = carteW - 10;
+
+  // Carte gauche : client.
+  const lignesClient = [
+    { texte: devis.client?.nom || "—", gras: true, taille: 10.5 },
+    ...(devis.client?.entreprise ? [{ texte: devis.client.entreprise, gras: false, taille: 8.5 }] : []),
+    ...(devis.client?.email ? [{ texte: devis.client.email, gras: false, taille: 8 }] : []),
+    ...(devis.client?.telephone ? [{ texte: devis.client.telephone, gras: false, taille: 8 }] : []),
+  ];
+  const hClient = 11 + lignesClient.reduce((s, l) => s + (l.gras ? 5.4 : 4.4), 0) + 3;
+
+  // Carte droite : résumé technique du besoin (3 lignes max).
+  const perimetreSource = String(
+    devis.perimetre || devis.serviceTitre ||
+    (lignes.length ? `${lignes.length} prestation${lignes.length > 1 ? "s" : ""}` : "—")
+  ).trim();
+  const lignesPerimetre = sautsDeLigne(doc, perimetreSource, contenuW).slice(0, 3);
+  const hPerimetre = 11 + lignesPerimetre.length * 4.4 + 3;
+
+  const hCartes = Math.max(hClient, hPerimetre, 24);
+
+  function dessinerCarte(x, titre, contenu) {
+    doc.setFillColor(...FOND);
+    doc.setDrawColor(...LIGNE);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, y, carteW, hCartes, 2.5, 2.5, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...GRIS);
+    doc.text(titre, x + 5, y + 7);
+    let yy = y + 13;
+    contenu(yy);
+  }
+
+  // Contenu carte client.
+  dessinerCarte(MARGE, L.factureA.toUpperCase(), () => {
+    let yy = y + 13;
+    lignesClient.forEach((l) => {
+      const wrapped = sautsDeLigne(doc, l.texte, contenuW);
+      doc.setFont("helvetica", l.gras ? "bold" : "normal");
+      doc.setFontSize(l.taille);
+      doc.setTextColor(...NAVY);
+      doc.text(wrapped, MARGE + 5, yy + 2.5);
+      yy += l.gras ? 5.6 : 4.6;
+    });
+  });
+
+  // Contenu carte périmètre.
+  dessinerCarte(MARGE + carteW + 6, L.perimetre.toUpperCase(), () => {
+    let yy = y + 13;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...NAVY);
+    lignesPerimetre.forEach((ligneTexte) => {
+      doc.text(ligneTexte, MARGE + carteW + 6 + 5, yy + 2.5);
+      yy += 4.6;
+    });
+    if (sautsDeLigne(doc, perimetreSource, contenuW).length > 3) {
+      doc.setTextColor(...GRIS);
+      doc.text("…", MARGE + carteW + 6 + 5, yy + 2);
+    }
+  });
+
+  y += hCartes + 7;
+
+  // ================= TABLEAU DES PRESTATIONS =================
   const colX = [MARGE, MARGE + 92, MARGE + 112, MARGE + 142, 210 - MARGE];
   const hauteurs = lignes.map((l) =>
-    Math.max(7, sautsDeLigne(doc, l.designation, colX[1] - colX[0] - 4).length * 4.4 + 3)
+    Math.max(8, sautsDeLigne(doc, l.designation, colX[1] - colX[0] - 4).length * 4.3 + 3)
   );
   const hauteurLignes = hauteurs.reduce((a, b) => a + b, 0);
-  y = nouvellePageSiBesoin(doc, 10 + hauteurLignes + 26, y);
+  y = nouvellePageSiBesoin(doc, 10 + hauteurLignes + 34, y);
 
-  // En-tête du tableau
+  // En-tête du tableau : bleu nuit, texte blanc.
   doc.setFillColor(...NAVY);
-  doc.rect(MARGE, y, LARGEUR, 7, "F");
+  doc.rect(MARGE, y, LARGEUR, 8, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(255, 255, 255);
-  doc.text(L.designation, colX[0] + 2, y + 4.8);
-  doc.text(L.quantite, colX[1] + 2, y + 4.8);
-  doc.text(L.prixUnitaire, colX[2] + 2, y + 4.8);
-  doc.text(L.totalCol, colX[3] + 2, y + 4.8);
-  y += 7;
+  doc.text(L.designation, colX[0] + 2.5, y + 5.4);
+  doc.text(L.quantite, colX[1] + 2, y + 5.4);
+  doc.text(L.prixUnitaire, colX[2] + 2, y + 5.4);
+  doc.text(L.totalCol, colX[3] + 2, y + 5.4);
+  y += 8;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
   lignes.forEach((ligne, i) => {
     const h = hauteurs[i];
-    y = nouvellePageSiBesoin(doc, h + 16, y);
+    y = nouvellePageSiBesoin(doc, h + 14, y);
+    // Ligne alternée très douce.
+    if (i % 2 === 1) {
+      doc.setFillColor(...FOND);
+      doc.rect(MARGE, y, LARGEUR, h, "F");
+    }
     const texte = sautsDeLigne(doc, ligne.designation, colX[1] - colX[0] - 4);
-    doc.text(texte, colX[0] + 2, y + 5);
+    doc.setTextColor(...NAVY);
+    doc.text(texte, colX[0] + 2.5, y + 5);
     doc.text(String(ligne.quantite), colX[1] + 2, y + 5);
     doc.text(fmt(ligne.prix), colX[2] + 2, y + 5);
     doc.text(fmt(ligne.total), colX[3] + 2, y + 5);
     doc.setDrawColor(...LIGNE);
-    doc.setLineWidth(0.2);
+    doc.setLineWidth(0.15);
     doc.line(MARGE, y + h, 210 - MARGE, y + h);
     y += h;
   });
 
-  // ---------- Totaux ----------
-  y += 2;
-  const totaux = [
-    [L.totalHt, fmt(totalHt)],
-    [libelleTva, fmt(tva)],
-    [L.totalTtc, fmt(totalTtc)],
-  ];
-  doc.setFontSize(9);
-  totaux.forEach(([label, valeur], i) => {
-    const estTotal = i === totaux.length - 1;
-    if (estTotal) {
-      doc.setDrawColor(...OR);
-      doc.setLineWidth(0.6);
-      doc.line(140, y - 1, 210 - MARGE, y - 1);
-    }
-    doc.setFont("helvetica", estTotal ? "bold" : "normal");
-    doc.setFontSize(estTotal ? 11 : 9);
-    doc.setTextColor(...NAVY);
-    doc.text(label, 138, y + 4);
-    doc.text(valeur, 210 - MARGE, y + 4, { align: "right" });
-    y += estTotal ? 6 : 5;
-  });
+  y += 5;
 
-  // ---------- Message ----------
+  // ================= BLOC TOTAUX (encadré 85 mm aligné à droite) =================
+  const totW = 85;
+  const totX = 210 - MARGE - totW;
+  const hTtc = 9;
+  const hBlocTotaux = 6 + 6 + hTtc + 4;
+  y = nouvellePageSiBesoin(doc, hBlocTotaux + 4, y);
+
+  doc.setDrawColor(...LIGNE);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(totX, y, totW, hBlocTotaux, 2, 2, "S");
+
+  // Total HT
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...GRIS);
+  doc.text(L.totalHt, totX + 4, y + 5.6);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...NAVY);
+  doc.text(fmt(totalHt), totX + totW - 4, y + 5.6, { align: "right" });
+
+  // TVA — séparée par un trait fin.
+  const yTva = y + 6;
+  doc.setDrawColor(...LIGNE);
+  doc.setLineWidth(0.2);
+  doc.line(totX + 3, yTva, totX + totW - 3, yTva);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...GRIS);
+  doc.text(libelleTva, totX + 4, yTva + 5.4);
+  doc.setTextColor(...NAVY);
+  doc.text(fmt(tva), totX + totW - 4, yTva + 5.4, { align: "right" });
+
+  // Bandeau final bleu nuit : Total TTC blanc/doré gras.
+  const yTtc = y + 6 + 6;
+  doc.setFillColor(...NAVY);
+  doc.rect(totX + 0.6, yTtc, totW - 1.2, hTtc, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`${L.totalTtc} :`, totX + totW / 2 - 12, yTtc + 6, { align: "left" });
+  doc.setTextColor(...OR);
+  doc.text(fmt(totalTtc), totX + totW / 2 + 14, yTtc + 6, { align: "left" });
+
+  y += hBlocTotaux + 7;
+
+  // ================= MESSAGE D'ACCOMPAGNEMENT (optionnel) =================
   const messageTexte = String(devis.message ?? "").trim();
   if (messageTexte) {
     const lignesMessage = sautsDeLigne(doc, messageTexte, LARGEUR - 8);
-    const hMessage = 10 + lignesMessage.length * 4.4;
-    y = nouvellePageSiBesoin(doc, hMessage + 6, y);
-    doc.setFillColor(248, 250, 252);
+    const hMessage = 8 + lignesMessage.length * 4.2;
+    y = nouvellePageSiBesoin(doc, hMessage + 4, y);
+    doc.setFillColor(...FOND);
     doc.setDrawColor(...LIGNE);
     doc.setLineWidth(0.3);
     doc.roundedRect(MARGE, y, LARGEUR, hMessage, 2, 2, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
+    doc.setFontSize(8);
     doc.setTextColor(...GRIS);
-    doc.text(L.message.toUpperCase(), MARGE + 4, y + 7);
+    doc.text(L.message.toUpperCase(), MARGE + 4, y + 5.4);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
-    doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
-    doc.text(lignesMessage, MARGE + 4, y + 13);
-    y += hMessage + 4;
+    doc.setFontSize(9);
+    doc.setTextColor(...NAVY);
+    doc.text(lignesMessage, MARGE + 4, y + 10.5);
+    y += hMessage + 5;
   }
 
-  // ---------- SLA + conditions ----------
+  // ================= SLA + CONDITIONS CÔTE À CÔTE (48 % / 48 %) =================
   const conditions = tauxTva === 0
     ? L.conditions.map((c, i) => (i === 1
         ? (langue === "en"
@@ -367,45 +466,61 @@ export async function construireDocDevis(devis) {
     { titre: L.slaTitre, items: L.sla },
     { titre: L.conditionsTitre, items: conditions },
   ];
-  for (const bloc of blocs) {
-    const hauteursItems = bloc.items.map((item) => sautsDeLigne(doc, `• ${item}`, LARGEUR - 8).length * 4.2 + 1.5);
-    const hBloc = 8 + hauteursItems.reduce((a, b) => a + b, 0) + 3;
-    y = nouvellePageSiBesoin(doc, hBloc + 4, y);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(...NAVY);
-    doc.text(bloc.titre, MARGE, y + 4);
-    y += 7;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
-    bloc.items.forEach((item, i) => {
-      const lignesItem = sautsDeLigne(doc, `• ${item}`, LARGEUR - 8);
-      doc.text(lignesItem, MARGE + 2, y + 3);
-      y += hauteursItems[i];
+  const colInterne = carteW - 8;
+  const colonnes = blocs.map((bloc) => {
+    const items = bloc.items.map((item) => {
+      const texte = `• ${item}`;
+      return { texte, lignes: sautsDeLigne(doc, texte, colInterne) };
     });
-    y += 4;
-  }
+    const hItems = items.reduce((s, it) => s + it.lignes.length * 3.9 + 1.2, 0);
+    return { ...bloc, items, h: 9 + hItems };
+  });
+  const hColonnes = Math.max(...colonnes.map((c) => c.h));
+  y = nouvellePageSiBesoin(doc, hColonnes + 8, y);
 
-  // ---------- Signature ----------
-  y = nouvellePageSiBesoin(doc, 40, y);
-  const xSig = 110;
+  colonnes.forEach((col, idx) => {
+    const cx = MARGE + idx * (carteW + 6);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(...NAVY);
+    doc.text(col.titre, cx, y + 5);
+    doc.setDrawColor(...OR);
+    doc.setLineWidth(0.5);
+    doc.line(cx, y + 7.5, cx + carteW, y + 7.5);
+    let yy = y + 13;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(51, 65, 85);
+    col.items.forEach((it) => {
+      doc.text(it.lignes, cx, yy + 2);
+      yy += it.lignes.length * 3.9 + 1.2;
+    });
+  });
+
+  y += hColonnes + 8;
+
+  // ================= SIGNATURE « BON POUR ACCORD » =================
+  const hSignature = 34;
+  y = nouvellePageSiBesoin(doc, hSignature + 6, y);
+  const sigW = 82;
+  const sigX = 210 - MARGE - sigW;
+  doc.setFillColor(...FOND);
   doc.setDrawColor(...LIGNE);
-  doc.setLineWidth(0.3);
-  doc.rect(xSig, y, 210 - MARGE - xSig, 34);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(sigX, y, sigW, hSignature, 2.5, 2.5, "FD");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(...NAVY);
-  doc.text(L.signatureTitre, xSig + 4, y + 8);
+  doc.text(L.signatureTitre, sigX + 5, y + 8);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...GRIS);
-  doc.text(L.signatureClient, xSig + 4, y + 20);
-  doc.text(L.signatureDate, xSig + 4, y + 28);
+  doc.text(L.signatureClient, sigX + 5, y + 19);
+  doc.text(L.signatureDate, sigX + 5, y + 26);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(...NAVY);
-  doc.text(L.pourBft, xSig + 4, y + 34);
+  doc.text(L.pourBft, sigX + 5, y + 32);
 
   // Pied de page sur toutes les pages
   const pages = doc.getNumberOfPages();
