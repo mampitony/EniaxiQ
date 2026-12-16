@@ -234,6 +234,33 @@ function normaliserNumero(numero) {
   return chiffres ? chiffres.padStart(2, "0") : "";
 }
 
+/**
+ * Poids de répartition d'un service (parametres_site/tarifs → poidsServices,
+ * clé "01"…"06", défaut 1.0 si absent ou invalide).
+ */
+function poidsService(service, poidsServices) {
+  const p = Number(poidsServices?.[normaliserNumero(service?.numero)]);
+  return Number.isFinite(p) && p > 0 ? p : 1;
+}
+
+/**
+ * Répartit un total en centimes entre les services proportionnellement à
+ * leurs poids : parts non finales arrondies à l'inférieur, le reste (arrondi
+ * inclus) va sur la dernière ligne — somme strictement égale au total.
+ */
+function repartirCentimes(totalCentimes, cibles, poidsServices) {
+  const poids = cibles.map((c) => poidsService(c, poidsServices));
+  const somme = poids.reduce((a, b) => a + b, 0) || cibles.length;
+  let cumul = 0;
+  return cibles.map((cible, index) => {
+    const centimes = index === cibles.length - 1
+      ? totalCentimes - cumul
+      : Math.floor((totalCentimes * poids[index]) / somme);
+    cumul += centimes;
+    return centimes;
+  });
+}
+
 // Nom de service normalisé pour les lignes du devis : sans préfixe
 // numérique, casse de phrase et acronymes (IT, Microsoft 365, Cloud).
 function formaterNomService(rawTitre) {
@@ -542,22 +569,16 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
       return;
     }
 
-    // Répartition exacte du PrixClientHT sur les services cochés :
-    // parts égales en centimes, le reste va sur la dernière ligne.
+    // Répartition du PrixClientHT sur les services cochés, proportionnelle
+    // aux poids configurés (parametres_site/tarifs → poidsServices) ;
+    // l'arrondi restant va sur la dernière ligne.
     const totalCentimes = Math.round(resultats.prixClient * 100);
-    const partCentimes = Math.floor(totalCentimes / cibles.length);
-    let cumul = 0;
-    const nouvellesLignes = cibles.map((cible, index) => {
-      const centimes = index === cibles.length - 1
-        ? totalCentimes - cumul
-        : partCentimes;
-      cumul += centimes;
-      return {
-        designation: designationPourService(cible),
-        quantite: 1,
-        prixUnitaire: centimes / 100,
-      };
-    });
+    const parts = repartirCentimes(totalCentimes, cibles, tarifs?.poidsServices);
+    const nouvellesLignes = cibles.map((cible, index) => ({
+      designation: designationPourService(cible),
+      quantite: 1,
+      prixUnitaire: parts[index] / 100,
+    }));
 
     setLignes((precedentes) => [...precedentes, ...nouvellesLignes]);
     setMessageEtat({ severity: "info", texte: L.injecte ?? "" });
@@ -598,17 +619,12 @@ export default function DevisGeneratorModal({ open, onClose, demande = null, onT
       }]);
     } else if (montant > 0) {
       const totalCentimes = Math.round(montant * 100);
-      const partCentimes = Math.floor(totalCentimes / cibles.length);
-      let cumul = 0;
-      setLignes(cibles.map((cible, index) => {
-        const centimes = index === cibles.length - 1 ? totalCentimes - cumul : partCentimes;
-        cumul += centimes;
-        return {
-          designation: designationPourService(cible),
-          quantite: 1,
-          prixUnitaire: centimes / 100,
-        };
-      }));
+      const parts = repartirCentimes(totalCentimes, cibles, tarifs?.poidsServices);
+      setLignes(cibles.map((cible, index) => ({
+        designation: designationPourService(cible),
+        quantite: 1,
+        prixUnitaire: parts[index] / 100,
+      })));
     }
   }
 

@@ -141,28 +141,63 @@ function genererNumeroDevis() {
   return `BFT-${annee}-${suffixe}`;
 }
 
+// Numéro de service normalisé ("1" → "01") pour retrouver son poids.
+function numeroService(service) {
+  const chiffres = String(service?.numero ?? "").match(/\d+/)?.[0] ?? "";
+  return chiffres ? chiffres.padStart(2, "0") : "";
+}
+
+/**
+ * Répartit un total en centimes entre des cibles proportionnellement à leur
+ * poids (`poidsServices` de `parametres_site/tarifs`, défaut 1.0). Les parts
+ * non finales sont arrondies à l'inférieur et le reste va sur la dernière
+ * ligne : la somme est strictement égale au total.
+ */
+function repartirCentimes(totalCentimes, cibles, poidsServices) {
+  const poids = cibles.map((c) => {
+    const p = Number(poidsServices?.[numeroService(c)]);
+    return Number.isFinite(p) && p > 0 ? p : 1;
+  });
+  const somme = poids.reduce((a, b) => a + b, 0) || cibles.length;
+  let cumul = 0;
+  return cibles.map((cible, index) => {
+    const centimes = index === cibles.length - 1
+      ? totalCentimes - cumul
+      : Math.floor((totalCentimes * poids[index]) / somme);
+    cumul += centimes;
+    return centimes;
+  });
+}
+
 /**
  * Envoie au client le récapitulatif de sa demande dès la soumission du
  * formulaire (en arrière-plan, sans bloquer l'UX), avec le devis officiel
  * joint en PDF quand l'estimation est complète. Passe par /api/send-devis
  * (Resend, Cloudflare Pages) avec repli automatique sur EmailJS en local.
  */
-async function envoyerRecapEmailClient(demande, langue, totalEstime) {
+async function envoyerRecapEmailClient(demande, langue, totalEstime, { poidsServices = null, services = null } = {}) {
   const en = langue === "en";
   const fmt = (n) => Number(n || 0).toLocaleString(en ? "en-US" : "fr-FR", { maximumFractionDigits: 0 });
   const couvertureTxt = COUVERTURE_LIBELLES[en ? "en" : "fr"][demande.couverture] ?? demande.couverture;
   const servicesTxt = (demande.servicesSelectionnes ?? [])
     .map((s) => formatServiceLabel(s.titre)).filter(Boolean).join(", ") || "—";
 
-  // Devis minimal pour la pièce jointe PDF : une ligne par service, montant = estimation HT.
+  // Devis minimal pour la pièce jointe PDF : une ligne par service, montant
+  // réparti selon les poids configurés dans parametres_site/tarifs.
   let devis = null;
   if (totalEstime > 0) {
-    const libelles = (demande.servicesSelectionnes ?? [])
-      .map((s) => formatServiceLabel(s.titre)).filter(Boolean);
-    const cibles = libelles.length ? libelles : [en ? "Quote request" : "Demande de devis"];
+    // Objets complets (avec numero) si disponibles, sinon les données Firestore.
+    const bruts = Array.isArray(services) && services.length
+      ? services
+      : (demande.servicesSelectionnes ?? []);
+    const paires = bruts
+      .map((s) => ({ service: s, titre: formatServiceLabel(s.titre) }))
+      .filter((p) => p.titre);
+    const cibles = paires.length
+      ? paires
+      : [{ service: {}, titre: en ? "Quote request" : "Demande de devis" }];
     const totalCentimes = Math.round(totalEstime * 100);
-    const partCentimes = Math.floor(totalCentimes / cibles.length);
-    let cumul = 0;
+    const parts = repartirCentimes(totalCentimes, cibles.map((p) => p.service), poidsServices);
     devis = {
       langue: en ? "en" : "fr",
       devise: "EUR",
@@ -176,11 +211,11 @@ async function envoyerRecapEmailClient(demande, langue, totalEstime) {
         telephone: demande.telephone,
       },
       serviceTitre: demande.serviceTitre || "",
-      lignes: cibles.map((titre, index) => {
-        const centimes = index === cibles.length - 1 ? totalCentimes - cumul : partCentimes;
-        cumul += centimes;
-        return { designation: titre, quantite: 1, prixUnitaire: centimes / 100 };
-      }),
+      lignes: cibles.map((p, index) => ({
+        designation: p.titre,
+        quantite: 1,
+        prixUnitaire: parts[index] / 100,
+      })),
       message: "",
       tauxTva: 0,
     };
@@ -503,7 +538,10 @@ export default function QuoteForm({
       console.warn("[QuoteForm] Devis enregistré dans Firestore. Notification email indisponible.");
     });
     // Récapitulatif client par EmailJS (arrière-plan, ne bloque pas l'UX).
-    void envoyerRecapEmailClient(demande, lang, estimation.total).catch(() => {
+    void envoyerRecapEmailClient(demande, lang, estimation.total, {
+      poidsServices: tarifs?.poidsServices,
+      services: servicesSelectionnes,
+    }).catch(() => {
       console.warn("[QuoteForm] Récap client par email indisponible.");
     });
     setStatut("succes");

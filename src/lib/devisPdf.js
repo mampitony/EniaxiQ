@@ -13,7 +13,7 @@ const BLEU_CLAIR = [147, 197, 253]; // #93c5fd
 const OR = [245, 184, 0];       // #f5b800 or doré
 const OR_FONCE = [180, 83, 9];  // #b45309
 const GRIS = [100, 116, 139];   // #64748b gris ardoise
-const GRIS_CLAIR = [148, 163, 184]; // #94a3b8
+const GRIS_CLAIR = [203, 213, 225]; // #cbd5e1 — labels du bloc méta sur fond navy
 const FOND = [248, 250, 252];   // #f8fafc
 const LIGNE = [226, 232, 240];  // #e2e8f0
 
@@ -154,6 +154,32 @@ function sautsDeLigne(doc, texte, largeur) {
   return doc.splitTextToSize(String(texte ?? "").trim() || "—", largeur);
 }
 
+/**
+ * Nettoie un libellé de service venant de la base (souvent en MAJUSCULES et
+ * préfixé d'un numéro "01 —") : casse de phrase + acronymes IT, et découpe
+ * les services joints par " + " en segments séparés par " • ".
+ * Borné à ~160 caractères pour tenir dans la carte périmètre.
+ */
+function formaterLibelleDevis(brut) {
+  const nettoyer = (segment) => {
+    let t = String(segment ?? "")
+      .replace(/^\d+\s*[·•\-–.:]?\s*/g, "")
+      .trim()
+      .toLowerCase();
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    return t
+      .replace(/\bit\b/g, "IT")
+      .replace(/\bmicrosoft 365\b/g, "Microsoft 365")
+      .replace(/\bcloud\b/g, "Cloud");
+  };
+  const segments = String(brut ?? "")
+    .split(/\s+\+\s+/)
+    .map(nettoyer)
+    .filter(Boolean);
+  const joint = segments.length > 1 ? segments.join(" • ") : nettoyer(brut);
+  return joint.length > 160 ? `${joint.slice(0, 157).trimEnd()}…` : joint;
+}
+
 function nouvellePageSiBesoin(doc, hauteurRequise, y) {
   if (y + hauteurRequise > MAX_Y) {
     doc.addPage();
@@ -193,7 +219,7 @@ export async function construireDocDevis(devis) {
   const lignes = (devis.lignes ?? []).map((ligne) => {
     const quantite = Math.max(0, Number(ligne.quantite) || 0);
     const prix = Math.max(0, Number(ligne.prixUnitaire) || 0);
-    return { designation: String(ligne.designation ?? "").trim() || "—", quantite, prix, total: quantite * prix };
+    return { designation: formaterLibelleDevis(ligne.designation) || "—", quantite, prix, total: quantite * prix };
   });
   const totalHt = lignes.reduce((somme, l) => somme + l.total, 0);
   // TVA paramétrable : 0 = facturation internationale hors taxes ;
@@ -289,11 +315,13 @@ export async function construireDocDevis(devis) {
   ];
   const hClient = 11 + lignesClient.reduce((s, l) => s + (l.gras ? 5.4 : 4.4), 0) + 3;
 
-  // Carte droite : résumé technique du besoin (3 lignes max).
-  const perimetreSource = String(
+  // Carte droite : résumé technique du besoin (3 lignes max), libellés
+  // nettoyés (fini le pavé "SERVICES + SERVICES" en majuscules).
+  const perimetreBrut = String(
     devis.perimetre || devis.serviceTitre ||
     (lignes.length ? `${lignes.length} prestation${lignes.length > 1 ? "s" : ""}` : "—")
   ).trim();
+  const perimetreSource = formaterLibelleDevis(perimetreBrut) || "—";
   const lignesPerimetre = sautsDeLigne(doc, perimetreSource, contenuW).slice(0, 3);
   const hPerimetre = 11 + lignesPerimetre.length * 4.4 + 3;
 
@@ -391,7 +419,7 @@ export async function construireDocDevis(devis) {
   const totW = 85;
   const totX = 210 - MARGE - totW;
   const hTtc = 9;
-  const hBlocTotaux = 6 + 6 + hTtc + 4;
+  const hBlocTotaux = 6 + 6.5 + hTtc + 3;
   y = nouvellePageSiBesoin(doc, hBlocTotaux + 4, y);
 
   doc.setDrawColor(...LIGNE);
@@ -415,12 +443,12 @@ export async function construireDocDevis(devis) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...GRIS);
-  doc.text(libelleTva, totX + 4, yTva + 5.4);
+  doc.text(libelleTva, totX + 4, yTva + 5.2);
   doc.setTextColor(...NAVY);
-  doc.text(fmt(tva), totX + totW - 4, yTva + 5.4, { align: "right" });
+  doc.text(fmt(tva), totX + totW - 4, yTva + 5.2, { align: "right" });
 
   // Bandeau final bleu nuit : Total TTC blanc/doré gras.
-  const yTtc = y + 6 + 6;
+  const yTtc = y + 12.5;
   doc.setFillColor(...NAVY);
   doc.rect(totX + 0.6, yTtc, totW - 1.2, hTtc, "F");
   doc.setFont("helvetica", "bold");

@@ -24,6 +24,16 @@ const LABELS_KS = {
   "24-7": "24h/24 — 7j/7",
 };
 
+// Poids relatifs de répartition du total HT entre les services cochés.
+const LABELS_POIDS = {
+  "01": "01 — Assistance informatique",
+  "02": "02 — Cloud & Microsoft 365",
+  "03": "03 — Infrastructure IT & réseaux",
+  "04": "04 — Cybersécurité",
+  "05": "05 — Gestion du parc IT",
+  "06": "06 — Sauvegarde & continuité",
+};
+
 function nombreDepuisChamp(valeur) {
   if (valeur === "") return "";
   const n = Number(valeur);
@@ -176,6 +186,21 @@ export default function TarifsEditor() {
               value={courant.coeffKS?.[cle] ?? ""}
               onChange={(e) => modifierCoefficient("coeffKS", cle, e.target.value)}
               slotProps={{ htmlInput: { min: 0, step: 0.01 } }} sx={{ flex: 1 }} />
+          ))}
+        </Stack>
+
+        <Divider textAlign="left"><Typography variant="overline" color="text.secondary">Poids de répartition par service (coefficient relatif)</Typography></Divider>
+        <Typography variant="caption" color="text.secondary">
+          Quand plusieurs services sont cochés, le total HT est réparti entre les lignes du devis
+          proportionnellement à ces poids (ex. le service 04 pèse 2× le service 01).
+        </Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} useFlexGap sx={{ flexWrap: "wrap" }}>
+          {Object.keys(TARIFS_DEFAUT.poidsServices).map((cle) => (
+            <TextField key={cle} size="small" type="number"
+              label={LABELS_POIDS[cle] ?? cle}
+              value={courant.poidsServices?.[cle] ?? TARIFS_DEFAUT.poidsServices[cle]}
+              onChange={(e) => modifierCoefficient("poidsServices", cle, e.target.value)}
+              slotProps={{ htmlInput: { min: 0.1, step: 0.1 } }} sx={{ flex: "1 1 30%" }} />
           ))}
         </Stack>
 

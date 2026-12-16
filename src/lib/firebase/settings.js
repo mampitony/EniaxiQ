@@ -214,6 +214,9 @@ export const TARIFS_DEFAUT = {
   fraisFixes: 150,
   coeffKT: { standard: 1.0, technique: 1.15, avance: 1.35, expert: 1.55 },
   coeffKS: { "part-time": 0.65, "full-time": 1.0, extended: 1.35, "24-7": 2.5 },
+  // Poids relatifs de répartition du total HT entre les services cochés
+  // (le service 04 Cybersécurité pèse plus lourd que le 01 Assistance).
+  poidsServices: { "01": 1.0, "02": 1.3, "03": 1.7, "04": 2.0, "05": 1.1, "06": 1.4 },
   margeDefaut: 35,
 };
 
@@ -386,6 +389,13 @@ export function normaliserTarifs(donnees) {
     fraisFixes: nombreTarif(source.fraisFixes, TARIFS_DEFAUT.fraisFixes),
     coeffKT: coef(source.coeffKT, TARIFS_DEFAUT.coeffKT),
     coeffKS: coef(source.coeffKS, TARIFS_DEFAUT.coeffKS),
+    // Poids de répartition : plancher 0.01 pour éviter les divisions par zéro.
+    poidsServices: Object.fromEntries(
+      Object.keys(TARIFS_DEFAUT.poidsServices).map((cle) => [
+        cle,
+        Math.max(0.01, nombreTarif(source.poidsServices?.[cle], TARIFS_DEFAUT.poidsServices[cle])),
+      ])
+    ),
     margeDefaut: nombreTarif(source.margeDefaut, TARIFS_DEFAUT.margeDefaut),
   };
 }
