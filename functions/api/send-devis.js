@@ -1,13 +1,20 @@
 /**
  * Cloudflare Pages Function — POST /api/send-devis
  *
- * Envoie un email transactionnel via l'API Resend (vraies pièces jointes PDF,
- * contrairement à EmailJS). Exige la variable RESEND_API_KEY configurée dans
- * Cloudflare Pages (Settings → Environment variables) ou dans .dev.vars en local.
+ * Relais d'envoi d'emails transactionnels pour le site BFT :
+ *  1. Google Apps Script (gratuit, vraies pièces jointes PDF) — prioritaire.
+ *  2. Repli Resend si APPS_SCRIPT échoue et RESEND_API_KEY est configurée.
+ *
+ * Variables d'environnement (Cloudflare Pages / .dev.vars) :
+ *  - GOOGLE_SCRIPT_EMAIL_URL : URL /exec du Web App Apps Script.
+ *  - RESEND_API_KEY          : clé API Resend (repli).
  *
  * Corps JSON attendu :
  *   { to_email, to_name, subject, html, text, pdf_filename, pdf_base64 }
  */
+
+const APPS_SCRIPT_DEFAUT =
+  "https://script.google.com/macros/s/AKfycbyJu1SzGu5fbeLfyTzb6dGCWRWRxUoU3kKFy8F4sj6IsDlcBD4FTNrlSCEAlmkjQ-zssw/exec";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -41,47 +48,75 @@ export async function onRequestPost(context) {
     return reponseJson({ success: false, error: "to_email et subject sont requis." }, 400);
   }
 
-  const apiKey = env.RESEND_API_KEY;
-  if (!apiKey) {
-    return reponseJson({ success: false, error: "RESEND_API_KEY non configurée." }, 500);
-  }
-
-  const email = {
-    from: "Brothers of Future Tech <onboarding@resend.dev>",
-    reply_to: "btf.tecch@gmail.com",
-    to: [to_email],
-    subject,
-    ...(html ? { html } : {}),
-    ...(text ? { text } : {}),
-  };
-
   // Resend attend le base64 pur (sans le préfixe data:...;base64,).
-  if (pdf_base64) {
-    const base64 = String(pdf_base64).includes(",")
-      ? String(pdf_base64).split(",").pop()
-      : String(pdf_base64);
-    email.attachments = [
-      { filename: pdf_filename || "devis.pdf", content: base64 },
-    ];
-  }
+  const base64 = pdf_base64
+    ? (String(pdf_base64).includes(",") ? String(pdf_base64).split(",").pop() : String(pdf_base64))
+    : null;
 
+  const corpsAppsScript = JSON.stringify({
+    to_email,
+    to_name: to_name || "",
+    subject,
+    html: html || "",
+    text: text || "",
+    pdf_filename: pdf_filename || "devis.pdf",
+    pdf_base64: base64,
+  });
+
+  // ---------- 1. Google Apps Script (prioritaire : gratuit + PDF joint) ----------
+  const appsScriptUrl = env.GOOGLE_SCRIPT_EMAIL_URL || APPS_SCRIPT_DEFAUT;
   try {
-    const reponse = await fetch("https://api.resend.com/emails", {
+    const reponse = await fetch(appsScriptUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(email),
+      headers: { "Content-Type": "application/json" },
+      body: corpsAppsScript,
+      redirect: "follow",
     });
-    const data = await reponse.json().catch(() => ({}));
-
-    if (!reponse.ok) {
-      const detail = data?.message || data?.name || data?.error || `HTTP ${reponse.status}`;
-      return reponseJson({ success: false, error: detail }, reponse.status);
+    // Apps Script répond 200 (page HTML de confirmation) après redirection.
+    if (reponse.ok) {
+      return reponseJson({ success: true, canal: "apps-script" });
     }
-    return reponseJson({ success: true, id: data?.id });
+    console.warn("[send-devis] Apps Script HTTP", reponse.status);
   } catch (erreur) {
-    return reponseJson({ success: false, error: String(erreur?.message || erreur) }, 502);
+    console.warn("[send-devis] Apps Script injoignable :", erreur);
   }
+
+  // ---------- 2. Repli Resend ----------
+  const apiKey = env.RESEND_API_KEY;
+  if (apiKey) {
+    const email = {
+      from: "Brothers of Future Tech <onboarding@resend.dev>",
+      reply_to: "btf.tecch@gmail.com",
+      to: [to_email],
+      subject,
+      ...(html ? { html } : {}),
+      ...(text ? { text } : {}),
+    };
+    if (base64) {
+      email.attachments = [{ filename: pdf_filename || "devis.pdf", content: base64 }];
+    }
+    try {
+      const reponse = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(email),
+      });
+      const data = await reponse.json().catch(() => ({}));
+      if (!reponse.ok) {
+        const detail = data?.message || data?.name || data?.error || `HTTP ${reponse.status}`;
+        return reponseJson({ success: false, error: detail }, reponse.status);
+      }
+      return reponseJson({ success: true, id: data?.id, canal: "resend" });
+    } catch (erreur) {
+      return reponseJson({ success: false, error: String(erreur?.message || erreur) }, 502);
+    }
+  }
+
+  return reponseJson(
+    { success: false, error: "Apps Script et Resend indisponibles." },
+    502
+  );
 }

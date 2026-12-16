@@ -340,7 +340,7 @@ function construireHtmlEmailDevis(devis, lignes, totaux) {
         <th style="padding:8px 10px;text-align:left;">${L.designation}</th>
         <th style="padding:8px 10px;text-align:center;">${L.quantite}</th>
         <th style="padding:8px 10px;text-align:right;">${L.prixUnitaire}</th>
-        <th style="padding:8px 10px;text-align:right;">${L.totalLigne}</th>
+        <th style="padding:8px 10px;text-align:right;">${L.totalCol}</th>
       </tr></thead>
       <tbody>${lignesHtml}</tbody>
     </table>

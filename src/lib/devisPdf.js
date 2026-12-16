@@ -123,11 +123,13 @@ async function chargerLogo() {
 }
 
 function formaterMontant(montant, devise, langue) {
+  // Intl fr-FR injecte des espaces insécables (\u00A0 / \u202F) que jsPDF
+  // affiche mal ("5/290,00 €") : on les remplace par une espace normale.
   return new Intl.NumberFormat(langue === "en" ? "en-US" : "fr-FR", {
     style: "currency",
     currency: devise,
     maximumFractionDigits: 2,
-  }).format(montant);
+  }).format(montant).replace(/[\u00A0\u202F]/g, " ");
 }
 
 function formaterDate(date, langue) {
@@ -237,7 +239,7 @@ export async function construireDocDevis(devis) {
   doc.setDrawColor(...LIGNE);
   doc.setLineWidth(0.3);
   doc.line(MARGE, y, 210 - MARGE, y);
-  y += 7;
+  y += 5;
 
   // ---------- Client + service demandé ----------
   doc.setFont("helvetica", "bold");
@@ -269,34 +271,34 @@ export async function construireDocDevis(devis) {
     const serviceLignes = sautsDeLigne(doc, devis.serviceTitre, 210 - MARGE - sx);
     doc.text(serviceLignes, sx, 58);
   }
-  y = Math.max(y, 62) + 4;
+  y = Math.max(y, 60) + 2;
 
   // ---------- Tableau des lignes ----------
   const colX = [MARGE, MARGE + 92, MARGE + 112, MARGE + 142, 210 - MARGE];
   const hauteurs = lignes.map((l) =>
-    Math.max(8, sautsDeLigne(doc, l.designation, colX[1] - colX[0] - 4).length * 4.6 + 4)
+    Math.max(7, sautsDeLigne(doc, l.designation, colX[1] - colX[0] - 4).length * 4.4 + 3)
   );
   const hauteurLignes = hauteurs.reduce((a, b) => a + b, 0);
-  y = nouvellePageSiBesoin(doc, 12 + hauteurLignes + 30, y);
+  y = nouvellePageSiBesoin(doc, 10 + hauteurLignes + 26, y);
 
   // En-tête du tableau
   doc.setFillColor(...NAVY);
-  doc.rect(MARGE, y, LARGEUR, 8, "F");
+  doc.rect(MARGE, y, LARGEUR, 7, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.setTextColor(255, 255, 255);
-  doc.text(L.designation, colX[0] + 2, y + 5.4);
-  doc.text(L.quantite, colX[1] + 2, y + 5.4);
-  doc.text(L.prixUnitaire, colX[2] + 2, y + 5.4);
-  doc.text(L.totalCol, colX[3] + 2, y + 5.4);
-  y += 8;
+  doc.text(L.designation, colX[0] + 2, y + 4.8);
+  doc.text(L.quantite, colX[1] + 2, y + 4.8);
+  doc.text(L.prixUnitaire, colX[2] + 2, y + 4.8);
+  doc.text(L.totalCol, colX[3] + 2, y + 4.8);
+  y += 7;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
   lignes.forEach((ligne, i) => {
     const h = hauteurs[i];
-    y = nouvellePageSiBesoin(doc, h + 20, y);
+    y = nouvellePageSiBesoin(doc, h + 16, y);
     const texte = sautsDeLigne(doc, ligne.designation, colX[1] - colX[0] - 4);
     doc.text(texte, colX[0] + 2, y + 5);
     doc.text(String(ligne.quantite), colX[1] + 2, y + 5);
@@ -309,7 +311,7 @@ export async function construireDocDevis(devis) {
   });
 
   // ---------- Totaux ----------
-  y += 4;
+  y += 2;
   const totaux = [
     [L.totalHt, fmt(totalHt)],
     [libelleTva, fmt(tva)],
@@ -328,14 +330,14 @@ export async function construireDocDevis(devis) {
     doc.setTextColor(...NAVY);
     doc.text(label, 138, y + 4);
     doc.text(valeur, 210 - MARGE, y + 4, { align: "right" });
-    y += estTotal ? 8 : 6;
+    y += estTotal ? 6 : 5;
   });
 
   // ---------- Message ----------
   const messageTexte = String(devis.message ?? "").trim();
   if (messageTexte) {
     const lignesMessage = sautsDeLigne(doc, messageTexte, LARGEUR - 8);
-    const hMessage = 12 + lignesMessage.length * 4.6;
+    const hMessage = 10 + lignesMessage.length * 4.4;
     y = nouvellePageSiBesoin(doc, hMessage + 6, y);
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(...LIGNE);
@@ -349,7 +351,7 @@ export async function construireDocDevis(devis) {
     doc.setFontSize(9.5);
     doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
     doc.text(lignesMessage, MARGE + 4, y + 13);
-    y += hMessage + 6;
+    y += hMessage + 4;
   }
 
   // ---------- SLA + conditions ----------
@@ -366,27 +368,27 @@ export async function construireDocDevis(devis) {
     { titre: L.conditionsTitre, items: conditions },
   ];
   for (const bloc of blocs) {
-    const hauteursItems = bloc.items.map((item) => sautsDeLigne(doc, `• ${item}`, LARGEUR - 8).length * 4.4 + 2);
-    const hBloc = 10 + hauteursItems.reduce((a, b) => a + b, 0) + 4;
-    y = nouvellePageSiBesoin(doc, hBloc + 6, y);
+    const hauteursItems = bloc.items.map((item) => sautsDeLigne(doc, `• ${item}`, LARGEUR - 8).length * 4.2 + 1.5);
+    const hBloc = 8 + hauteursItems.reduce((a, b) => a + b, 0) + 3;
+    y = nouvellePageSiBesoin(doc, hBloc + 4, y);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(...NAVY);
-    doc.text(bloc.titre, MARGE, y + 5);
-    y += 9;
+    doc.text(bloc.titre, MARGE, y + 4);
+    y += 7;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(NAVY[0], NAVY[1], NAVY[2]);
     bloc.items.forEach((item, i) => {
       const lignesItem = sautsDeLigne(doc, `• ${item}`, LARGEUR - 8);
-      doc.text(lignesItem, MARGE + 2, y + 3.5);
+      doc.text(lignesItem, MARGE + 2, y + 3);
       y += hauteursItems[i];
     });
-    y += 6;
+    y += 4;
   }
 
   // ---------- Signature ----------
-  y = nouvellePageSiBesoin(doc, 42, y);
+  y = nouvellePageSiBesoin(doc, 40, y);
   const xSig = 110;
   doc.setDrawColor(...LIGNE);
   doc.setLineWidth(0.3);

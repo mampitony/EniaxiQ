@@ -6,6 +6,13 @@ const EMAILJS_SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "servic
 const EMAILJS_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "template_c0g4gxj";
 const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "Zt1KB1_QyC60C9YHh";
 
+// Google Apps Script (Web App) : envoi gratuit avec vraies pièces jointes PDF.
+// Utilisé en direct depuis le navigateur quand /api/send-devis est absent
+// (localhost, next dev) — mode "no-cors" obligatoire vers script.google.com.
+const APPS_SCRIPT_URL =
+  process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_EMAIL_URL ||
+  "https://script.google.com/macros/s/AKfycbyJu1SzGu5fbeLfyTzb6dGCWRWRxUoU3kKFy8F4sj6IsDlcBD4FTNrlSCEAlmkjQ-zssw/exec";
+
 /**
  * Enveloppe HTML aux couleurs BFT (bleu nuit #0f172a + doré #f5b800) autour du
  * contenu HTML fourni par l'appelant. Utilisée pour les emails envoyés via
@@ -92,19 +99,45 @@ export async function envoyerEmailDevis({ toEmail, toName, subject, text, html, 
     if (data?.success === false) throw new Error(data.error || "send-devis refusé");
     return { canal: "resend", ...data };
   } catch (erreur) {
-    // 3. Repli local/dev : EmailJS en texte brut (pas de pièce jointe possible).
-    console.warn("[sendDevisEmail] /api/send-devis indisponible, repli EmailJS.", erreur);
-    const resultat = await emailjs.send(
-      EMAILJS_SERVICE_ID,
-      EMAILJS_TEMPLATE_ID,
-      {
+    console.warn("[sendDevisEmail] /api/send-devis indisponible.", erreur);
+  }
+
+  // 3. Repli direct Google Apps Script (localhost / next dev, sans Cloudflare).
+  //    Content-Type "text/plain" + mode "no-cors" : la requête part cross-origin
+  //    sans préflight ; Apps Script lit e.postData.contents comme du JSON.
+  //    La réponse est opaque (type "opaque") : la résolution du fetch = succès.
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
         to_email: toEmail,
         to_name: toName || "",
         subject,
-        message: text || html || "",
-      },
-      { publicKey: EMAILJS_PUBLIC_KEY }
-    );
-    return { canal: "emailjs", ...resultat };
+        html: html || "",
+        text: text || "",
+        pdf_filename: nomPdf || "devis.pdf",
+        pdf_base64: pdfBase64,
+      }),
+    });
+    return { canal: "apps-script" };
+  } catch (erreur) {
+    console.warn("[sendDevisEmail] Apps Script injoignable, repli EmailJS.", erreur);
   }
+
+  // 4. Dernier repli : EmailJS en texte brut (pas de pièce jointe possible).
+  const resultat = await emailjs.send(
+    EMAILJS_SERVICE_ID,
+    EMAILJS_TEMPLATE_ID,
+    {
+      to_email: toEmail,
+      to_name: toName || "",
+      subject,
+      message: text || html || "",
+    },
+    { publicKey: EMAILJS_PUBLIC_KEY }
+  );
+  return { canal: "emailjs", ...resultat };
 }
