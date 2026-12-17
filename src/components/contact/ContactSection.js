@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
-import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Skeleton from "@mui/material/Skeleton";
 import MuiLink from "@mui/material/Link";
@@ -57,45 +56,38 @@ export default function ContactSection() {
     <Box component="section" aria-labelledby="devis-titre">
       <Container maxWidth={false} disableGutters>
         {/* Formulaire de devis : pleine largeur */}
-        <Paper elevation={0} sx={{
-          bgcolor: "#ffffff", borderRadius: "10px", overflow: "hidden", border: "1px solid #cbd5e1",
-          boxShadow: "0 18px 40px rgba(2, 8, 23, 0.16), 0 4px 12px rgba(2, 8, 23, 0.08)",
-          p: { xs: 2, md: 2 },
-        }}>
-          <Stack
-            direction="row"
-            spacing={1.5}
-            alignItems="center"
-            justifyContent="space-between"
-            sx={{ mb: 1.25 }}
+        <Box
+          sx={{
+            position: "relative",
+            m: 0,
+            minWidth: 0,
+            border: "1.5px solid #cbd5e1",
+            borderRadius: "10px",
+            bgcolor: "#ffffff",
+            px: 2.5,
+            pb: 2,
+            pt: 2,
+            mt: { xs: 1.5, md: 2 },
+            boxShadow: "0 18px 40px rgba(2, 8, 23, 0.16), 0 4px 12px rgba(2, 8, 23, 0.08)",
+          }}
+        >
+          <Typography
+            id="devis-titre"
+            component="h1"
+            sx={{
+              textAlign: "left",
+              fontWeight: 800,
+              fontSize: "1.35rem",
+              color: "#0f172a",
+              mb: 1,
+            }}
           >
-            <Typography id="devis-titre" component="h1" sx={{
-              color: "#0f172a", fontSize: "1.3rem", fontWeight: 800, whiteSpace: "nowrap",
-            }}>
-              {t("devisTitre")}
-            </Typography>
-            <Box
-              component="span"
-              sx={{
-                flexShrink: 0,
-                px: 1.5,
-                py: 0.4,
-                borderRadius: 0,
-                border: "1px solid #f5b800",
-                bgcolor: "#fffbeb",
-                color: "#a16207",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("devisSousTitre")}
-            </Box>
-          </Stack>
+            {t("devisTitre")}
+          </Typography>
           <Suspense fallback={<Skeleton variant="rounded" height={420} />}>
             <FormulaireAvecOffre />
           </Suspense>
-        </Paper>
+        </Box>
 
         {/* Contact direct : 3 cartes compactes sur une ligne */}
         <Box sx={{ display: "grid",

@@ -373,17 +373,9 @@ export default function QuoteForm({
   const premierService = servicesSelectionnes[0] ?? null;
   const M = LIBELLES_MODAL[lang] ?? LIBELLES_MODAL.fr;
 
-  // Au moins un service avancé coché (N2 minimum) → niveau global restreint.
-  const niveauRestreint = servicesSelectionnes.some(
-    (s) => getNiveauxAutorises(s)[0] === "n2"
-  );
-
-  // Niveaux réellement affichés : N2 est ajoutée d'office quand la demande
-  // est restreinte et qu'aucun niveau ≥ N2 n'est coché (plancher automatique).
-  const niveauxEffectifs =
-    niveauRestreint && !niveauxCoches.includes("N2") && !niveauxCoches.includes("N3")
-      ? [...niveauxCoches, "N2"]
-      : niveauxCoches;
+  // Niveaux cochés : tous libres (N1/N2/N3 cumulables, le plus élevé retenu).
+  // La suggestion automatique N2 est gérée dans `basculerService`.
+  const niveauxEffectifs = niveauxCoches;
 
   // Valeur envoyée à Firestore : le niveau le plus élevé coché (N3 > N2 > N1).
   const RANG_NIVEAU = { N1: 1, N2: 2, N3: 3 };
@@ -456,12 +448,21 @@ export default function QuoteForm({
     if (statut === "succes" || statut === "erreur") setStatut("repos");
   };
 
-  // Coche/décoche un service.
+  // Coche/décoche un service. Service avancé (02/03/04/06) → suggestion
+  // automatique de N2 si aucun niveau ≥ N2 n'est encore coché ; l'utilisateur
+  // reste libre de cocher/décocher N1, N2 et N3 à tout moment.
   function basculerService(service) {
     const coche = servicesCoches.includes(service.id);
     setServicesCoches((precedents) =>
       coche ? precedents.filter((id) => id !== service.id) : [...precedents, service.id]
     );
+    if (!coche && getNiveauxAutorises(service)[0] === "n2") {
+      setNiveauxCoches((precedents) =>
+        precedents.includes("N2") || precedents.includes("N3")
+          ? precedents
+          : [...precedents, "N2"]
+      );
+    }
   }
 
   // Coche/décoche un niveau global (cumulatif : le plus élevé est retenu).
@@ -563,7 +564,7 @@ export default function QuoteForm({
       {(sloganConfiance || badgeEssaiGratuit) && (
         <Box
           sx={{
-            mb: compact ? 1 : 1.5,
+            mb: compact ? 0.75 : 1,
             px: 1.5,
             py: 1,
             borderLeft: "3px solid #f5b800",
@@ -713,35 +714,31 @@ export default function QuoteForm({
               {NIVEAUX_INTERVENTION.map((n) => {
                 const valeur = n.valeur.toUpperCase();
                 const coche = niveauxEffectifs.includes(valeur);
-                const desactive = niveauRestreint && valeur === "N1";
                 return (
                   <Paper
                     key={n.valeur}
                     component="button"
                     type="button"
-                    onClick={() => !desactive && basculerNiveau(valeur)}
+                    onClick={() => basculerNiveau(valeur)}
                     aria-pressed={coche}
-                    aria-disabled={desactive}
                     sx={{
                       p: 1,
                       borderRadius: 0,
-                      cursor: desactive ? "not-allowed" : "pointer",
+                      cursor: "pointer",
                       textAlign: "left",
                       width: "100%",
-                      opacity: desactive ? 0.55 : 1,
                       border: `1.5px solid ${coche ? "#1d63dc" : (sombre ? "rgba(255,255,255,0.2)" : "#e2e8f0")}`,
                       bgcolor: coche
                         ? "rgba(29, 99, 220, 0.12)"
                         : (sombre ? "rgba(255,255,255,0.06)" : "#ffffff"),
                       transition: "border-color .15s ease, background-color .15s ease",
-                      "&:hover": { borderColor: desactive ? undefined : (coche ? "#1d63dc" : "#93c5fd") },
+                      "&:hover": { borderColor: coche ? "#1d63dc" : "#93c5fd" },
                     }}
                   >
                     <Stack direction="row" alignItems="flex-start" spacing={1}>
                       <Checkbox
                         size="small"
                         checked={coche}
-                        disabled={desactive}
                         tabIndex={-1}
                         disableRipple
                         sx={{ p: 0, mt: "-2px" }}
@@ -817,6 +814,9 @@ export default function QuoteForm({
           <TextField
             size={compact ? "small" : undefined}
             label={t("form.votreBesoin")}
+            placeholder={lang === "en"
+              ? "E.g., specific migration, business software, or extra details..."
+              : "Ex. : migration spécifique, logiciel métier ou détail complémentaire..."}
             value={valeurs.message}
             onChange={gererChangement("message")}
             error={Boolean(erreurs.message)}
